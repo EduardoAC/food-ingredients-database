@@ -16,5 +16,6 @@ Node scripts (ESM, no build step) used by npm scripts and CI.
 - The coverage validator loads TypeScript from `src/` through jiti, so the validation rules live
   once, in `src/sync/additionalIngredientsSource.ts`. Don't duplicate them here.
 - CI runs `lint`, `test:coverage`, `build`, `check:bundle`. A check that must run in CI goes into
-  one of those npm scripts, since the workflows call only them.
+  one of those npm scripts, since the workflows call only them. `.husky/pre-push` runs the same
+  set; keep the two in step when you add a check.
 - Never print secret values; report that a secret was found, not what it is.

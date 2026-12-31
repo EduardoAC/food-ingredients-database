@@ -9,7 +9,16 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 
 export default defineConfig([
   {
-    ignores: ['package-lock.json', 'dist/', 'coverage/', 'src/api/**'] // global ignores for generated output
+    // Global ignores for generated output. CHANGELOG.md is written by
+    // semantic-release, whose headings (an H1 per minor release, then H3
+    // sections) break markdown/heading-increment and markdown/no-multiple-h1.
+    ignores: [
+      'package-lock.json',
+      'CHANGELOG.md',
+      'dist/',
+      'coverage/',
+      'src/api/**'
+    ]
   },
   {
     files: ['**/*.{js,mjs,cjs,ts,mts,cts}'],

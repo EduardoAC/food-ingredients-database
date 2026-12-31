@@ -52,8 +52,13 @@ npm run validate:meal-coverage -- --meals <meals.json> --ingredients <ingredient
 ```
 
 A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. Don't rely on
-`API_KEY`: it's only a fallback, and an unrelated `API_KEY` in the shell wins over `.env`. The pre-commit hook runs
-lint-staged (prettier, eslint --fix, `vitest related`) and `npm run typecheck`.
+`API_KEY`: it's only a fallback, and an unrelated `API_KEY` in the shell wins over `.env`. Git hooks (Husky, installed by `npm install` through the `prepare` script):
+
+- **pre-commit**: lint-staged on staged files (prettier, eslint --fix, `vitest related`) and
+  `npm run typecheck`.
+- **pre-push**: the full CI set on the whole repo (`lint`, `typecheck`, `test`, `build`,
+  `check:bundle`), plus a check that `src/local/bundledShards.ts` matches `database/fdc`. Takes
+  about a minute. Don't skip it with `--no-verify` unless you'll fix CI right after.
 
 ## Rules that are easy to get wrong
 

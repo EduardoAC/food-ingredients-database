@@ -1,0 +1,17 @@
+# Runs the same checks as CI (.github/workflows/ci.yml) before every push.
+# The pre-commit hook only checks staged files; this checks the whole repo.
+# Skip in an emergency with: git push --no-verify
+set -e
+
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run check:bundle
+
+# The build regenerates src/local/bundledShards.ts from database/fdc. If that
+# changed it, the committed file is stale: commit the regenerated one.
+git diff --exit-code --stat -- src/local/bundledShards.ts || {
+  echo 'pre-push: src/local/bundledShards.ts is out of date with database/fdc. Commit the regenerated file.'
+  exit 1
+}
