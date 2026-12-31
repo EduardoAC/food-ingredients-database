@@ -1,0 +1,26 @@
+# tests/
+
+Vitest, outside-in: start from a public function or CLI command and assert on what a user sees
+(stored files, returned records, CLI output).
+
+- `setup/msw.ts` starts the MSW server for every test with `onUnhandledRequest: 'error'`, so an
+  unmocked network call fails the test. Default FDC handlers are in `msw/handlers/`; override
+  per test with `server.use(...)`.
+- `api/`: key handling in `customFetch` and `.env` loading.
+- `cli/`: `runCli` in a temp cwd, and the `src/bin/cli.ts` entry in a child process.
+- `sync/`: provider imports and FDC paging (a fake API that, like the real one, sorts only when
+  asked).
+- `local/`: read API, and `mealCoverageDatabase.test.ts`, the end-to-end proof that the committed
+  `database/fdc` reproduces 31 meals' nutrition within tolerance.
+- `scripts/`: the meal coverage validator. Fixtures in `fixtures/meal-coverage/` (see its README).
+
+## Rules
+
+- Write tests against temp dirs (`mkdtemp`) via `baseDir` / `--dataDir`; only read the repo's
+  `database/` and never write to it.
+- Restore anything global you change: `process.env` keys, `process.cwd()`, spies.
+- For a bug fix, add a test that fails on the old code. Check it by stashing the fix and running
+  the test once.
+- Don't let tests depend on the shard count or order of `database/fdc`, since imports change it.
+  Exception to fix before a large FDC import: `local/searchLocalFoods.test.ts` expects exactly one
+  `abalone` match in two places; FDC's SR Legacy abalone foods will add more.

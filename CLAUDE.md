@@ -24,6 +24,14 @@ today and that goal are in [docs/context/training-dataset-roadmap.md](docs/conte
 | [docs/context/training-dataset-roadmap.md](docs/context/training-dataset-roadmap.md)         | adding data, sources, quality checks or exports for training        |
 | [docs/context/known-issues.md](docs/context/known-issues.md)                                 | before fixing a bug or building on top of an existing behaviour     |
 
+Each main folder also has its own `CLAUDE.md` with what lives there, its rules and how to extend
+it. Claude Code loads it automatically when working in that folder:
+[src/](src/CLAUDE.md), [src/sync/](src/sync/CLAUDE.md), [src/providers/](src/providers/CLAUDE.md),
+[src/local/](src/local/CLAUDE.md), [src/cli/](src/cli/CLAUDE.md), [src/bin/](src/bin/CLAUDE.md),
+[database/](database/CLAUDE.md), [scripts/](scripts/CLAUDE.md), [tests/](tests/CLAUDE.md).
+When you change how a folder works, update its file in the same commit. Keep the root file for
+what applies everywhere, and the folder files for local detail.
+
 `.ai-context/USAGE.md` and `.context/` are older notes (Oct 2025). Parts are stale (for
 example "Abalone is the only seed" and "`BUILD_MINIFY=false` skips terser"); where they
 disagree with `docs/context/`, `docs/context/` wins.
