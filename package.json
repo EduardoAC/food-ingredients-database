@@ -25,7 +25,7 @@
     "validate:meal-coverage": "node ./scripts/validate-meal-ingredient-coverage.mjs",
     "build": "node scripts/generate-bundled-shards.mjs && rollup --config rollup.config.mjs",
     "lint": "eslint .",
-    "check:bundle": "node scripts/check-bundle-size.mjs",
+    "check:bundle": "node scripts/check-bundle-size.mjs && node scripts/check-dist-secrets.mjs",
     "lint-staged": "lint-staged",
     "typecheck": "tsc --noEmit",
     "release": "semantic-release",

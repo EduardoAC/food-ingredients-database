@@ -1,23 +1,23 @@
 # Known issues
 
 Verified against the code on 2026-12-31 (v1.1.0). Each item names where it lives so it can
-be fixed or tested. Remove an item when it is fixed.
+be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number: the roadmap cites them.
 
 ## Security and packaging
 
-1. **API key baked into local builds.** `rollup.config.mjs` loads `.env` and replaces
-   `process.env.API_KEY` with its literal value in every bundle. A local `npm run build` puts the
-   key into all four `dist/*.js` files, and `src/customFetch.ts` logs the full request URL
-   (key included) on every FDC call. CI builds have no `API_KEY`, so CI-published releases
-   should not contain it, but a local `npm publish`, a shared `dist/`, or any CI secret named
-   `API_KEY` would leak it. Fix: read the key at runtime only, and remove the URL logging.
+1. **Fixed (Dec 2026): API key baked into local builds.** `rollup.config.mjs` used to inline
+   `process.env.API_KEY` from `.env` into every bundle, and `src/customFetch.ts` logged the full
+   request URL with the key. The key is now read per request, the logging is gone, and
+   `scripts/check-dist-secrets.mjs` (run by `npm run check:bundle`) fails the build if a bundle
+   contains the key or stops reading it at runtime. Bundles built locally before the fix still
+   contain the key.
 2. **No `files` allowlist in `package.json`.** The tarball ships 159 files: workflows,
    `.ai-context/`, configs, example JSON, scripts. `main` points to `index.js` at the root, which
    doesn't exist (the CJS bundle is `dist/index.js`), and there is no `exports` or `types` field.
 3. **Test tooling is a runtime dependency.** `msw` and `@faker-js/faker` are in `dependencies`,
    and `src/index.ts` re-exports `src/api/fdc/fdc.msw.ts`, so they're bundled and pulled into
    consumers.
-4. **Bundle is at its budget.** `dist/index.esm.js` is 796.7 KB against an 800 KB limit, with
+4. **Bundle is near its budget.** `dist/index.esm.js` is 778 KB against an 800 KB limit, with
    47 foods. Bundled shards plus msw/faker account for most of it; the next data import will
    fail `check:bundle`.
 5. **Terser always runs.** `createSharedPlugins()` includes a bare `terser()` before the
@@ -60,3 +60,13 @@ be fixed or tested. Remove an item when it is fixed.
 16. `jsonDatabaseAdapter.ts` (single-file store) is exported but unused.
 17. `orval.config.ts` targets `src/api/fdc-client.ts`, but the generated client lives at
     `src/api/fdc/fdc.ts` (tags-split). Regenerate carefully and diff before committing.
+
+## Runtime
+
+18. **Every CLI command also runs a full sync.** The CLI bundle includes `src/syncFoods.ts`, whose
+    `isExecutedDirectly()` check compares against `process.argv[1]`, which is the CLI file itself.
+    So `node dist/cli/index.js search …` (or `sync status`) also starts `syncFoods()` against
+    `./database/fdc` and the live FDC API. Fix: move the direct-run block into a separate entry file.
+19. **FDC requests currently fail.** Live `/foods/list` calls return a body that is not an array
+    (`t.map is not a function` in `fdcAdapter.ts`), most likely an auth error: `customFetch.ts`
+    sends the key as `API_KEY`, while api.data.gov documents `api_key`. Not yet confirmed.

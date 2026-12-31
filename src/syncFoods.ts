@@ -10,6 +10,7 @@ import {
   syncFoodsWithDefaults
 } from './sync'
 import { createDefaultProviderRegistry, ProviderRegistry } from './providers'
+import { loadEnvFile } from './env'
 
 const DEFAULT_PAGE_SIZE = 200
 const DEFAULT_THROTTLE_MS = 1500
@@ -70,6 +71,7 @@ function isExecutedDirectly() {
 }
 
 if (isExecutedDirectly()) {
+  loadEnvFile()
   syncFoods().catch((error) => {
     console.error('[sync] Failed to synchronize foods', error)
     process.exitCode = 1

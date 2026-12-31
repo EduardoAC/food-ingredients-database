@@ -1,24 +1,24 @@
-const getUrl = (contextUrl: string): string => {
-  const requestUrl = new URL(contextUrl);
-  requestUrl.searchParams.append('API_KEY', process.env.API_KEY ?? '');
+const API_KEY_PARAM = 'API_KEY'
 
-  return requestUrl.toString();
-};
+// Read the key when each request is made, never at build time, so bundles
+// never contain it.
+function getApiKey(): string {
+  return (typeof process !== 'undefined' && process.env.API_KEY) || ''
+}
+
+const getUrl = (contextUrl: string): string => {
+  const requestUrl = new URL(contextUrl)
+  requestUrl.searchParams.append(API_KEY_PARAM, getApiKey())
+
+  return requestUrl.toString()
+}
 
 export const customFetch = async <T>(
   url: string,
-  options: RequestInit,
+  options: RequestInit
 ): Promise<T> => {
-  console.log("Request");
-  const requestUrl = getUrl(url);
+  const response = await fetch(getUrl(url), { ...options })
+  const data = await response.json()
 
-  const requestInit: RequestInit = {
-    ...options,
-  };
-
-  console.log("requestUrl", requestUrl);
-  const response = await fetch(requestUrl, requestInit);
-  const data = await response.json();
-
-  return { status: response.status, data, headers: response.headers } as T;
-};
+  return { status: response.status, data, headers: response.headers } as T
+}

@@ -66,7 +66,9 @@ database; read helpers load what was persisted.
 
 - `npm run build` = `generate-bundled-shards.mjs` + Rollup, three configs: library
   (`dist/index.{esm,es,js}`), `dist/syncFoods.esm.js`, and the CLI (`dist/cli/index.js`, shebang).
-  `@rollup/plugin-replace` inlines `process.env.API_KEY`; node-resolve bundles dependencies
+  Env values are not inlined: the key is read at runtime (`src/customFetch.ts`), and
+  `scripts/check-dist-secrets.mjs` (part of `check:bundle`) fails if a bundle contains it.
+  Node-resolve bundles dependencies
   (including `msw` and `@faker-js/faker`, because `src/index.ts` re-exports `fdc.msw`).
 - CI (`ci.yml`): lint → test:coverage → build → check:bundle. Release (`release.yml`) repeats
   that and runs semantic-release on `main` with npm trusted publishing (OIDC).

@@ -31,16 +31,16 @@ disagree with `docs/context/`, `docs/context/` wins.
 ## Commands
 
 ```bash
-npm test                      # Vitest (16 tests, MSW mocks the FDC API; no key needed)
+npm test                      # Vitest (18 tests, MSW mocks the FDC API; no key needed)
 npm run typecheck             # tsc --noEmit
 npm run lint                  # ESLint over ts/js/json/md
 npm run build                 # regenerates src/local/bundledShards.ts, then Rollup
-npm run check:bundle          # dist/index.esm.js must stay under 800 KB
+npm run check:bundle          # bundle under 800 KB, and no API key in dist/
 npm run sync:foods -- --provider additional-ingredients --throttleMs 0   # re-import tracked source
 npm run validate:meal-coverage -- --meals <meals.json> --ingredients <ingredients.json>
 ```
 
-A real FDC sync needs `API_KEY` in `.env` (gitignored). The pre-commit hook runs
+A real FDC sync needs `API_KEY` in `.env` (gitignored) or the environment. The pre-commit hook runs
 lint-staged (prettier, eslint --fix, `vitest related`) and `npm run typecheck`.
 
 ## Rules that are easy to get wrong
@@ -51,12 +51,15 @@ lint-staged (prettier, eslint --fix, `vitest related`) and `npm run typecheck`.
   during `npm run build`. Commit it after a re-import, never edit it by hand.
 - **`src/api/` is generated** by Orval from `src/schema/fdc.schema.yml` (`npm run generate:api`).
   Treat those types as external DTOs; the domain model is `FoodRecord` in `src/sync/ports.ts`.
-- **Local builds embed the real `API_KEY` into `dist/`** (`rollup.config.mjs` replaces
-  `process.env.API_KEY` at build time). Never publish or share a locally built `dist/`;
-  releases go through CI trusted publishing only. See known-issues.
+- **The FDC key is read at runtime only.** `src/customFetch.ts` reads `process.env.API_KEY`
+  per request; the CLI and the direct `syncFoods` entry load `.env` via `src/env.ts`. Never
+  inline env values in `rollup.config.mjs`, and never log request URLs (they carry the key).
+  `npm run check:bundle` fails if a bundle contains the key.
+- **Running any CLI command also starts a full sync** of `./database/fdc` against the live
+  API (known-issues #18). Use `npm run sync:foods` or tests, not the built CLI, until it's fixed.
 - **A stored `amount` of `0` can mean "missing".** The FDC mapper defaults absent amounts to 0.
   Don't treat zeros as measured values in anything training-related.
-- **The bundle has ~3 KB of headroom.** All shards are bundled into the JS, so adding foods
+- **The bundle has ~20 KB of headroom.** All shards are bundled into the JS, so adding foods
   grows the bundle and will trip `check:bundle`.
 - New public exports go through `src/index.ts`; public API changes need a Conventional
   Commit (semantic-release derives the version and CHANGELOG).

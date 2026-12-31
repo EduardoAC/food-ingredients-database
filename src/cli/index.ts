@@ -1,4 +1,5 @@
 import { buildApplication, run } from '@stricli/core'
+import { loadEnvFile } from '../env'
 import { createDynamicContext } from './context'
 import { rootRoutes } from './routes'
 
@@ -15,6 +16,7 @@ const application = buildApplication(rootRoutes, {
 })
 
 export async function runCli(argv: readonly string[] = process.argv.slice(2)) {
+  loadEnvFile()
   const context = createDynamicContext()
   await run(application, argv, context)
 }
