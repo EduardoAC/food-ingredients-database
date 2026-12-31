@@ -44,7 +44,7 @@ database; read helpers load what was persisted.
 | `src/sync/adapters/jsonShardedDatabaseAdapter.ts` | Default store. `upsertFoods` loads **all** foods, merges by `id`, sorts by description then id, rewrites every shard (500 per file) and deletes surplus shard files.                                                 |
 | `src/sync/adapters/jsonDatabaseAdapter.ts`        | Older single-file store (`database/foods.json`). Still exported; unused by the CLI.                                                                                                                                  |
 | `src/providers/`                                  | `FoodProvider` = `{ id, label, createAdapter }`. `createDefaultProviderRegistry()` registers `fdc` then `additional-ingredients`; `syncFoods()` runs them in that order unless `providerId`/`dataSource` is given.   |
-| `src/syncFoods.ts`                                | Public sync entry point: wires registry + sharded adapter, defaults `pageSize 200`, `throttleMs 1500`. Runs when executed directly.                                                                                  |
+| `src/syncFoods.ts`                                | Public sync entry point: wires registry + sharded adapter, defaults `pageSize 200`, `throttleMs 1500`. Has no side effects on import; `src/bin/syncFoods.ts` is the runnable entry.                                  |
 | `src/local/foodsRepository.ts`                    | Read API. Without `baseDir`, uses `./database/fdc` if present, else the bundled snapshot. With `baseDir`, reads only that directory (no fallback). Every call reloads all shards; search is a linear substring scan. |
 | `src/local/bundledShards.ts`                      | Generated. Imports every shard JSON so the package works with no files on disk.                                                                                                                                      |
 | `src/cli/`                                        | Stricli app `food-ingredients`: `sync init`, `sync run`, `sync status`, `search`. All take `--dataDir`.                                                                                                              |
@@ -65,7 +65,8 @@ database; read helpers load what was persisted.
 ## Build and release
 
 - `npm run build` = `generate-bundled-shards.mjs` + Rollup, three configs: library
-  (`dist/index.{esm,es,js}`), `dist/syncFoods.esm.js`, and the CLI (`dist/cli/index.js`, shebang).
+  (`dist/index.{esm,es,js}` from `src/index.ts`), `dist/syncFoods.esm.js` from `src/bin/syncFoods.ts`,
+  and the CLI (`dist/cli/index.js`, shebang) from `src/bin/cli.ts`.
   Env values are not inlined: the key is read at runtime (`src/customFetch.ts`), and
   `scripts/check-dist-secrets.mjs` (part of `check:bundle`) fails if a bundle contains it.
   Node-resolve bundles dependencies

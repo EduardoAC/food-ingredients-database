@@ -20,10 +20,3 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)) {
   const context = createDynamicContext()
   await run(application, argv, context)
 }
-
-if (import.meta.url === `file://${process.argv[1]}`) {
-  runCli().catch((error) => {
-    console.error('[cli] Failed to execute command', error)
-    process.exitCode = 1
-  })
-}

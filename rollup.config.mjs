@@ -68,7 +68,7 @@ export default defineConfig([
     external: ['react', '@tanstack/react-query']
   },
   {
-    input: 'src/syncFoods.ts',
+    input: 'src/bin/syncFoods.ts',
     output: [
       {
         file: 'dist/syncFoods.esm.js',
@@ -80,7 +80,7 @@ export default defineConfig([
     external: ['react', '@tanstack/react-query']
   },
   {
-    input: 'src/cli/index.ts',
+    input: 'src/bin/cli.ts',
     output: [
       {
         file: 'dist/cli/index.js',

@@ -31,7 +31,7 @@ disagree with `docs/context/`, `docs/context/` wins.
 ## Commands
 
 ```bash
-npm test                      # Vitest (18 tests, MSW mocks the FDC API; no key needed)
+npm test                      # Vitest (19 tests, MSW mocks the FDC API; no key needed)
 npm run typecheck             # tsc --noEmit
 npm run lint                  # ESLint over ts/js/json/md
 npm run build                 # regenerates src/local/bundledShards.ts, then Rollup
@@ -55,8 +55,10 @@ lint-staged (prettier, eslint --fix, `vitest related`) and `npm run typecheck`.
   per request; the CLI and the direct `syncFoods` entry load `.env` via `src/env.ts`. Never
   inline env values in `rollup.config.mjs`, and never log request URLs (they carry the key).
   `npm run check:bundle` fails if a bundle contains the key.
-- **Running any CLI command also starts a full sync** of `./database/fdc` against the live
-  API (known-issues #18). Use `npm run sync:foods` or tests, not the built CLI, until it's fixed.
+- **Library modules never run anything on import.** Executable entries live in `src/bin/`
+  (`cli.ts` for the `food-ingredients` bin, `syncFoods.ts` for `dist/syncFoods.esm.js`). A
+  "run if executed directly" check inside a library module fires for every bundle that includes
+  it, because bundled modules share one `import.meta.url`.
 - **A stored `amount` of `0` can mean "missing".** The FDC mapper defaults absent amounts to 0.
   Don't treat zeros as measured values in anything training-related.
 - **The bundle has ~20 KB of headroom.** All shards are bundled into the JS, so adding foods

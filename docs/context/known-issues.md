@@ -63,10 +63,10 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
 
 ## Runtime
 
-18. **Every CLI command also runs a full sync.** The CLI bundle includes `src/syncFoods.ts`, whose
-    `isExecutedDirectly()` check compares against `process.argv[1]`, which is the CLI file itself.
-    So `node dist/cli/index.js search …` (or `sync status`) also starts `syncFoods()` against
-    `./database/fdc` and the live FDC API. Fix: move the direct-run block into a separate entry file.
+18. **Fixed (Dec 2026): every CLI command also ran a full sync.** `src/syncFoods.ts` had a
+    "run if executed directly" block, and in the CLI bundle it compared true, so `search` or
+    `sync status` also synced `./database/fdc` against the live FDC API. Auto-run code now lives
+    only in `src/bin/`; `tests/cli/binEntry.test.ts` checks that `sync status` starts no sync.
 19. **FDC requests currently fail.** Live `/foods/list` calls return a body that is not an array
     (`t.map is not a function` in `fdcAdapter.ts`), most likely an auth error: `customFetch.ts`
     sends the key as `API_KEY`, while api.data.gov documents `api_key`. Not yet confirmed.
