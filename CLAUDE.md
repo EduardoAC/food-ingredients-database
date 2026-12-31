@@ -31,7 +31,7 @@ disagree with `docs/context/`, `docs/context/` wins.
 ## Commands
 
 ```bash
-npm test                      # Vitest (20 tests, MSW mocks the FDC API; no key needed)
+npm test                      # Vitest (25 tests, MSW mocks the FDC API; no key needed)
 npm run typecheck             # tsc --noEmit
 npm run lint                  # ESLint over ts/js/json/md
 npm run build                 # regenerates src/local/bundledShards.ts, then Rollup

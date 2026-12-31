@@ -34,6 +34,9 @@ export async function runFoodSync(
 
   const provider = dataSource.provider
   let state = await database.readSyncState(provider)
+  // Read once: state.totalImported is rewritten after every batch, so adding
+  // the run total to it per batch would count earlier batches again.
+  const totalBeforeRun = state?.totalImported ?? 0
   let totalImportedDuringRun = 0
   let keepSyncing = true
 
@@ -51,13 +54,12 @@ export async function runFoodSync(
       logger.log(`[sync:${provider}] No new foods in this batch`)
     }
 
-    const previousTotal = state?.totalImported ?? 0
     const nextState: SyncState = {
       provider,
       cursor: batch.cursor,
       lastExternalId: batch.lastExternalId ?? state?.lastExternalId,
       lastSyncedAt: new Date().toISOString(),
-      totalImported: previousTotal + totalImportedDuringRun
+      totalImported: totalBeforeRun + totalImportedDuringRun
     }
 
     await database.writeSyncState(nextState)

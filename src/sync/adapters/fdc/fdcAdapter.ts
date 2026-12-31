@@ -1,4 +1,8 @@
-import { AbridgedFoodItem, AbridgedFoodNutrient } from '../../../api/model'
+import {
+  AbridgedFoodItem,
+  AbridgedFoodNutrient,
+  GetFoodsListDataTypeItem
+} from '../../../api/model'
 import { getFoodsList } from '../../../api/fdc/fdc'
 import {
   DataSourceAdapter,
@@ -8,11 +12,53 @@ import {
   SyncRequest
 } from '../../ports'
 
-interface FdcAdapterOptions {
+export type FdcDataType = GetFoodsListDataTypeItem
+
+export interface FdcAdapterOptions {
   pageLimit?: number
+  /**
+   * FDC data types to sync. Defaults to the reference data types
+   * (Foundation, SR Legacy, Survey (FNDDS)), about 14k foods. Branded has far
+   * more foods than the list endpoint can return (see FDC_LIST_RESULT_LIMIT).
+   */
+  dataTypes?: readonly FdcDataType[]
 }
 
 const PROVIDER = 'fdc'
+
+export const DEFAULT_FDC_DATA_TYPES: readonly FdcDataType[] = Object.freeze([
+  'Foundation',
+  'SR Legacy',
+  'Survey (FNDDS)'
+])
+
+/**
+ * `/foods/list` rejects requests where pageSize * pageNumber exceeds this
+ * (HTTP 400 "exceeded upper search results limit"), so a single listing can
+ * never reach more than the first 100,000 foods in id order.
+ */
+export const FDC_LIST_RESULT_LIMIT = 100_000
+
+export class FdcPagingLimitError extends Error {
+  constructor(dataTypes: readonly string[], lastExternalId?: string) {
+    super(
+      `FDC /foods/list returns at most ${FDC_LIST_RESULT_LIMIT} results per query, and ` +
+        `[${dataTypes.join(', ')}] has more. Foods after fdcId ${lastExternalId ?? 'n/a'} ` +
+        'were not fetched. Sync fewer data types, or use the FDC bulk downloads for Branded foods.'
+    )
+    this.name = 'FdcPagingLimitError'
+  }
+}
+
+export class FdcOrderingError extends Error {
+  constructor(pageNumber: number) {
+    super(
+      `FDC page ${pageNumber} is not sorted by ascending fdcId. The sync watermark ` +
+        'relies on that order, so stopping instead of skipping foods.'
+    )
+    this.name = 'FdcOrderingError'
+  }
+}
 
 export class FdcRequestError extends Error {
   readonly status: number
@@ -64,9 +110,14 @@ function mapFood(item: AbridgedFoodItem): FoodRecord {
 export class FdcDataSourceAdapter implements DataSourceAdapter {
   readonly provider = PROVIDER
   private readonly pageLimit?: number
+  private readonly dataTypes: readonly FdcDataType[]
 
   constructor(options: FdcAdapterOptions = {}) {
     this.pageLimit = options.pageLimit
+    this.dataTypes =
+      options.dataTypes && options.dataTypes.length > 0
+        ? [...options.dataTypes]
+        : DEFAULT_FDC_DATA_TYPES
   }
 
   async fetchBatch(request: SyncRequest): Promise<SyncBatch> {
@@ -76,9 +127,18 @@ export class FdcDataSourceAdapter implements DataSourceAdapter {
       return { foods: [], hasMore: false }
     }
 
+    if (pageNumber * request.pageSize > FDC_LIST_RESULT_LIMIT) {
+      throw new FdcPagingLimitError(this.dataTypes, request.lastExternalId)
+    }
+
+    // Ascending fdcId order is what makes the lastExternalId watermark safe:
+    // without it the API's default order skips every lower id on later pages.
     const response = await getFoodsList({
       pageNumber,
-      pageSize: request.pageSize
+      pageSize: request.pageSize,
+      sortBy: 'fdcId',
+      sortOrder: 'asc',
+      dataType: [...this.dataTypes]
     })
 
     if (response.status !== 200 || !Array.isArray(response.data)) {
@@ -86,6 +146,14 @@ export class FdcDataSourceAdapter implements DataSourceAdapter {
     }
 
     const items = response.data
+    const isAscending = items.every(
+      (item, index) =>
+        index === 0 || Number(item.fdcId) > Number(items[index - 1].fdcId)
+    )
+    if (!isAscending) {
+      throw new FdcOrderingError(pageNumber)
+    }
+
     const records = items.map(mapFood)
 
     const lastExternalIdNumeric = request.lastExternalId

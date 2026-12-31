@@ -41,7 +41,7 @@ Current size: 47 foods (1 FDC, 46 tracked), 8 core nutrients for 46 of them.
 | Tracked source (chat-derived)  | Own                               | Estimates; keep, but flag as `estimated` and never as reference.   |
 
 Prefer FDC bulk downloads (full JSON/CSV per data type) over paging the REST list endpoint:
-they include full nutrient detail, are versioned by release date, and avoid #8.
+they include full nutrient detail, are versioned by release date, and have no 100,000-result cap (#8).
 
 ## Target model (proposal)
 
@@ -97,7 +97,8 @@ switch readers, then deprecate the old shape in a major release.
    `src/index.ts` (#3). Add a `files` allowlist and fix `main`/`exports` (#2).
 3. **Rich schema and provenance.** Introduce observations and nutrient-level provenance as above.
    Write an FDC bulk importer for Foundation and SR Legacy using `example3.json` as the first
-   fixture; keep the REST adapter for incremental top-ups with an explicit `sortBy=fdcId`.
+   fixture; keep the REST adapter (now sorted by `fdcId`, capped at 100,000 results per listing) for
+   incremental top-ups.
 4. **Scale the store.** Key shards by id range or hash, not by sorted position (#12), or move the
    canonical store to SQLite / DuckDB and keep JSON shards as a generated, diff-friendly view.
    Add an id index for reads (#13). Add tombstones so removals propagate (#9).

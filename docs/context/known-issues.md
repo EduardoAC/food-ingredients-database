@@ -32,12 +32,20 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
 7. **Fields dropped on write.** `toStoredFood` in `jsonShardedDatabaseAdapter.ts` doesn't
    persist `brandOwner` or `lastUpdated`; the source importer drops `vitamins`, `minerals`,
    `isCustom` and provenance (`meta.source`).
-8. **FDC sync skips foods.** `fdcAdapter.ts` requests `/foods/list` without `sortBy` or
-   `dataType`, then discards ids `<=` the stored `lastExternalId`. Confirmed live (Dec 2026): the
-   default order is not ascending `fdcId` (page 1 starts 2715733, 2715727, 2353623, 2706337,
-   167782), so later pages and repeat runs drop every food with a lower id. The first page is also
-   mostly `Experimental` records with no nutrients. It also pulls every data type,
-   including Branded (hundreds of thousands of rows), and uses the abridged nutrient list only.
+8. **Fixed (Dec 2026): FDC sync skipped foods.** The adapter requested `/foods/list` in the API's
+   default order (not by id) and then discarded ids `<=` the stored `lastExternalId`, so later
+   pages and repeat runs dropped every lower id. It now requests `sortBy=fdcId&sortOrder=asc`,
+   throws `FdcOrderingError` if a page comes back out of order, and syncs only the reference data
+   types by default (Foundation, SR Legacy, Survey (FNDDS), about 14k foods; this also drops the
+   `Experimental` records with no nutrients). What remains:
+   - The list endpoint rejects `pageSize × pageNumber > 100,000`, so Branded (far more foods)
+     can't be listed completely; the adapter throws `FdcPagingLimitError` at that point instead of
+     stopping silently. Full Branded data needs the FDC bulk downloads.
+   - The watermark is one per provider. If you sync more data types later (for example add
+     `Branded`), remove the `fdc` entry from `sync-state.json` first, or lower-id foods of the new
+     type are skipped.
+   - Updated foods are never re-fetched: the watermark only admits new ids.
+   - Only the abridged nutrient list is fetched.
 9. **No deletes.** Upsert never removes records, so an ingredient removed from the tracked source
    remains in `database/fdc/`.
 10. **Inconsistent id scheme.** FDC ids are namespaced (`fdc:2706337`); tracked-source ids are
@@ -75,3 +83,6 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
     error body. The key is now read from `FDC_API_KEY` first and sent as an `X-Api-Key` header, and
     `fdcAdapter.ts` throws `FdcRequestError` (status, FDC error code, a hint) on any non-200 or
     non-list response.
+20. **Fixed (Dec 2026): `totalImported` double-counted multi-page syncs.** `runFoodSync` added the
+    run total to a state total that it had already updated after each batch (600 foods were
+    recorded as 1,200). It now adds the run total to the value read at the start of the run.
