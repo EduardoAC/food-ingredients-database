@@ -26,20 +26,25 @@ pnpm add food-ingredients-database
 Create a `.env` file with your USDA API key:
 
 ```dotenv
-API_KEY=your_fdc_api_key
+FDC_API_KEY=your_fdc_api_key
 ```
+
+The key can also come from the environment, which takes priority over `.env`. The older name `API_KEY` is still accepted as a fallback, but if your shell already exports an `API_KEY` for another service, that value is used, so prefer `FDC_API_KEY`.
 
 ### 2. Sync via CLI
 
 ```bash
 npx food-ingredients sync init
 npx food-ingredients sync run --pageLimit 1 --throttleMs 0
+npx food-ingredients sync run --provider fdc --dataTypes "Foundation,SR Legacy"
 npx food-ingredients sync status
 npx food-ingredients search --query "abalone" --nutrientNumber 203
 npx food-ingredients search --all --nutrientNumber 203
 ```
 
 The default `sync run` path imports the canonical provider set in order: `fdc` first, then the tracked `additional-ingredients` source. All commands support `--dataDir /custom/path` for alternate storage locations. Pass `--provider <id>` for targeted development syncs when you only want one provider.
+
+The FDC provider syncs the reference data types by default: Foundation, SR Legacy and Survey (FNDDS), about 14k foods. Use `--dataTypes` (or `providerOptions.dataTypes`) to choose others. The FDC list API returns at most 100,000 results per query, so `Branded` can't be synced completely this way and the sync stops with an error at that point. If you change the data types after a sync, remove the `fdc` entry from `sync-state.json` first so foods with lower ids aren't skipped.
 
 ### 3. Use It in Code
 

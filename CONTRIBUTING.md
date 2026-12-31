@@ -5,7 +5,7 @@ Thanks for your interest in improving the Food Ingredients Database! This guide 
 ## Prerequisites
 
 - Node.js version defined in [`.nvmrc`](./.nvmrc) (use `nvm use`)
-- A USDA FoodData Central API key (store in `.env` as `API_KEY` when running syncs)
+- A USDA FoodData Central API key (store in `.env` as `FDC_API_KEY` when running syncs)
 
 ## Local Setup
 

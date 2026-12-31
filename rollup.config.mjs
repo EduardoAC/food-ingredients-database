@@ -3,22 +3,12 @@ import del from 'rollup-plugin-delete'
 import typescript from '@rollup/plugin-typescript'
 import resolve from '@rollup/plugin-node-resolve'
 import terser from '@rollup/plugin-terser'
-import replace from '@rollup/plugin-replace'
 import json from '@rollup/plugin-json'
-import dotenv from 'dotenv'
-
-dotenv.config()
-
-const envReplacements = {
-  preventAssignment: true,
-  'process.env.API_KEY': JSON.stringify(process.env.API_KEY)
-}
 
 const shouldMinify = process.env.BUILD_MINIFY !== 'false'
 
 function createSharedPlugins() {
   return [
-    replace(envReplacements),
     json(),
     resolve({
       browser: true,
@@ -78,7 +68,7 @@ export default defineConfig([
     external: ['react', '@tanstack/react-query']
   },
   {
-    input: 'src/syncFoods.ts',
+    input: 'src/bin/syncFoods.ts',
     output: [
       {
         file: 'dist/syncFoods.esm.js',
@@ -90,7 +80,7 @@ export default defineConfig([
     external: ['react', '@tanstack/react-query']
   },
   {
-    input: 'src/cli/index.ts',
+    input: 'src/bin/cli.ts',
     output: [
       {
         file: 'dist/cli/index.js',

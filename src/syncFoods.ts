@@ -1,5 +1,3 @@
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   createJsonShardedDatabaseAdapter,
   FoodSyncResult,
@@ -57,21 +55,4 @@ export async function syncFoods(options: SyncFoodsOptions = {}) {
   }
 
   return summariseRuns(runs)
-}
-
-function isExecutedDirectly() {
-  if (typeof process === 'undefined' || !process.argv?.[1]) {
-    return false
-  }
-
-  const currentFile = fileURLToPath(import.meta.url)
-  const entryFile = path.resolve(process.argv[1])
-  return currentFile === entryFile
-}
-
-if (isExecutedDirectly()) {
-  syncFoods().catch((error) => {
-    console.error('[sync] Failed to synchronize foods', error)
-    process.exitCode = 1
-  })
 }
