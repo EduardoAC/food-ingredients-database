@@ -5,11 +5,11 @@ that isn't added there doesn't reach the bundles.
 
 | Folder / file     | What lives there                                                    | Context file          |
 | ----------------- | ------------------------------------------------------------------- | --------------------- |
-| `sync/`           | Domain types, the sync loop, data source and storage adapters       | `sync/CLAUDE.md`      |
-| `providers/`      | Provider registry that the CLI and `syncFoods()` resolve sources by | `providers/CLAUDE.md` |
-| `local/`          | Read API over the stored shards (load, find, search)                | `local/CLAUDE.md`     |
-| `cli/`            | Stricli commands for the `food-ingredients` CLI                     | `cli/CLAUDE.md`       |
-| `bin/`            | The only files allowed to run code on start                         | `bin/CLAUDE.md`       |
+| `sync/`           | Domain types, the sync loop, data source and storage adapters       | `sync/AGENTS.md`      |
+| `providers/`      | Provider registry that the CLI and `syncFoods()` resolve sources by | `providers/AGENTS.md` |
+| `local/`          | Read API over the stored shards (load, find, search)                | `local/AGENTS.md`     |
+| `cli/`            | Stricli commands for the `food-ingredients` CLI                     | `cli/AGENTS.md`       |
+| `bin/`            | The only files allowed to run code on start                         | `bin/AGENTS.md`       |
 | `api/`, `schema/` | Orval-generated FDC client and its OpenAPI source                   | (this file, below)    |
 | `customFetch.ts`  | HTTP layer for the generated client: adds the FDC key header        |                       |
 | `env.ts`          | `.env` loader used only by `bin/` entries and `runCli()`            |                       |

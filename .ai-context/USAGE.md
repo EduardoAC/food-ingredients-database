@@ -1,6 +1,6 @@
 # AI Collaboration Guidelines
 
-> Superseded by [`CLAUDE.md`](../CLAUDE.md) and [`docs/context/`](../docs/context/architecture.md) (Dec 2026). Kept for history; some notes below are stale.
+> Superseded by [`AGENTS.md`](../AGENTS.md) and [`docs/context/`](../docs/context/architecture.md) (Dec 2026). Kept for history; some notes below are stale.
 
 ## Project Principles
 

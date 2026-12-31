@@ -40,6 +40,6 @@ The core: domain types, the sync loop, and the adapters on both sides of it.
 
 1. `adapters/<provider>/<provider>Adapter.ts` implementing `DataSourceAdapter`; map to
    `FoodRecord` with an id of `<provider>:<externalId>`.
-2. Export it from `index.ts` here, register a `FoodProvider` (see `../providers/CLAUDE.md`).
+2. Export it from `index.ts` here, register a `FoodProvider` (see `../providers/AGENTS.md`).
 3. Add an import test under `tests/sync/` with MSW handlers or a fixture file; cover paging,
    resume (`lastExternalId`/cursor) and error responses.
