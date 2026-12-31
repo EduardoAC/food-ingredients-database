@@ -1,18 +1,26 @@
-# [1.1.0](https://github.com/EduardoAC/food-ingredients-database/compare/v1.0.1...v1.1.0) (2026-03-20)
-
-
-### Features
-
-* Import new ingredients and add database-backed meal coverage confidence ([#6](https://github.com/EduardoAC/food-ingredients-database/issues/6)) ([28c2fa9](https://github.com/EduardoAC/food-ingredients-database/commit/28c2fa9a49275666bfe896376565371f8580fb86))
-
-## [1.0.1](https://github.com/EduardoAC/food-ingredients-database/compare/v1.0.0...v1.0.1) (2026-03-20)
-
+# [1.2.0](https://github.com/EduardoAC/food-ingredients-database/compare/v1.1.0...v1.2.0) (2026-12-31)
 
 ### Bug Fixes
 
-* format for changelog ([#4](https://github.com/EduardoAC/food-ingredients-database/issues/4)) ([c75e208](https://github.com/EduardoAC/food-ingredients-database/commit/c75e2087936077d4762991e7a757f79fdfac1d96))
-* migrate to trusted packages ([#5](https://github.com/EduardoAC/food-ingredients-database/issues/5)) ([8737ea6](https://github.com/EduardoAC/food-ingredients-database/commit/8737ea662cad6c882c3ad7a1c5c7a5dbb4eefa6b))
-* restore bundled shard loading and build config ([#3](https://github.com/EduardoAC/food-ingredients-database/issues/3)) ([5e89fb7](https://github.com/EduardoAC/food-ingredients-database/commit/5e89fb749db70c33b5197aefc74943d96f5e5b8b))
+- secure FDC key handling, CLI entry points and FDC paging; add context docs ([#8](https://github.com/EduardoAC/food-ingredients-database/issues/8)) ([503071a](https://github.com/EduardoAC/food-ingredients-database/commit/503071a455ed5f1be381eed1d314dd3860569755))
+
+### Features
+
+- import additional meals ingredients ([#7](https://github.com/EduardoAC/food-ingredients-database/issues/7)) ([5f2f450](https://github.com/EduardoAC/food-ingredients-database/commit/5f2f45085796cc8e8caca79108c92143db98cc53))
+
+# [1.1.0](https://github.com/EduardoAC/food-ingredients-database/compare/v1.0.1...v1.1.0) (2026-03-20)
+
+### Features
+
+- Import new ingredients and add database-backed meal coverage confidence ([#6](https://github.com/EduardoAC/food-ingredients-database/issues/6)) ([28c2fa9](https://github.com/EduardoAC/food-ingredients-database/commit/28c2fa9a49275666bfe896376565371f8580fb86))
+
+## [1.0.1](https://github.com/EduardoAC/food-ingredients-database/compare/v1.0.0...v1.0.1) (2026-03-20)
+
+### Bug Fixes
+
+- format for changelog ([#4](https://github.com/EduardoAC/food-ingredients-database/issues/4)) ([c75e208](https://github.com/EduardoAC/food-ingredients-database/commit/c75e2087936077d4762991e7a757f79fdfac1d96))
+- migrate to trusted packages ([#5](https://github.com/EduardoAC/food-ingredients-database/issues/5)) ([8737ea6](https://github.com/EduardoAC/food-ingredients-database/commit/8737ea662cad6c882c3ad7a1c5c7a5dbb4eefa6b))
+- restore bundled shard loading and build config ([#3](https://github.com/EduardoAC/food-ingredients-database/issues/3)) ([5e89fb7](https://github.com/EduardoAC/food-ingredients-database/commit/5e89fb749db70c33b5197aefc74943d96f5e5b8b))
 
 # Changelog
 
