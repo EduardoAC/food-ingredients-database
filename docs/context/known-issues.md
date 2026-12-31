@@ -32,9 +32,11 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
 7. **Fields dropped on write.** `toStoredFood` in `jsonShardedDatabaseAdapter.ts` doesn't
    persist `brandOwner` or `lastUpdated`; the source importer drops `vitamins`, `minerals`,
    `isCustom` and provenance (`meta.source`).
-8. **FDC sync may skip foods.** `fdcAdapter.ts` requests `/foods/list` without `sortBy` or
-   `dataType`, then discards ids `<=` the stored `lastExternalId`. If the API's default order is
-   not ascending `fdcId`, a resumed or repeat run drops foods. It also pulls every data type,
+8. **FDC sync skips foods.** `fdcAdapter.ts` requests `/foods/list` without `sortBy` or
+   `dataType`, then discards ids `<=` the stored `lastExternalId`. Confirmed live (Dec 2026): the
+   default order is not ascending `fdcId` (page 1 starts 2715733, 2715727, 2353623, 2706337,
+   167782), so later pages and repeat runs drop every food with a lower id. The first page is also
+   mostly `Experimental` records with no nutrients. It also pulls every data type,
    including Branded (hundreds of thousands of rows), and uses the abridged nutrient list only.
 9. **No deletes.** Upsert never removes records, so an ingredient removed from the tracked source
    remains in `database/fdc/`.
@@ -67,6 +69,9 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
     "run if executed directly" block, and in the CLI bundle it compared true, so `search` or
     `sync status` also synced `./database/fdc` against the live FDC API. Auto-run code now lives
     only in `src/bin/`; `tests/cli/binEntry.test.ts` checks that `sync status` starts no sync.
-19. **FDC requests currently fail.** Live `/foods/list` calls return a body that is not an array
-    (`t.map is not a function` in `fdcAdapter.ts`), most likely an auth error: `customFetch.ts`
-    sends the key as `API_KEY`, while api.data.gov documents `api_key`. Not yet confirmed.
+19. **Fixed (Dec 2026): FDC requests failed.** Live syncs died with `items.map is not a function`.
+    The key name `API_KEY` clashed with an unrelated `API_KEY` exported in the shell, which wins
+    over `.env`, so FDC rejected it (HTTP 403 `API_KEY_INVALID`) and the adapter tried to map the
+    error body. The key is now read from `FDC_API_KEY` first and sent as an `X-Api-Key` header, and
+    `fdcAdapter.ts` throws `FdcRequestError` (status, FDC error code, a hint) on any non-200 or
+    non-list response.

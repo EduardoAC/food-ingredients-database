@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// Fails the build if a bundle in dist/ contains the FDC API key, or if the
+// Fails the build if a bundle in dist/ contains an FDC API key (FDC_API_KEY or
+// API_KEY, from the environment or .env), or if the
 // bundles no longer read the key from process.env at runtime (which would mean
 // it was inlined at build time again).
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 const distDir = path.resolve('dist')
-const RUNTIME_LOOKUP = 'process.env.API_KEY'
+const RUNTIME_LOOKUP = 'process.env.FDC_API_KEY'
+const KEY_NAMES = ['FDC_API_KEY', 'API_KEY']
 
 function listBundles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -16,14 +18,20 @@ function listBundles(dir) {
   })
 }
 
-function readEnvFileKey() {
+function readEnvFileKeys() {
+  let raw = ''
   try {
-    const raw = readFileSync(path.resolve('.env'), 'utf-8')
-    const match = /^\s*(?:export\s+)?API_KEY\s*=\s*(.*)$/m.exec(raw)
-    return match ? match[1].trim().replace(/^(['"])(.*)\1$/, '$2') : ''
+    raw = readFileSync(path.resolve('.env'), 'utf-8')
   } catch {
-    return ''
+    return []
   }
+  return KEY_NAMES.map((name) => {
+    const match = new RegExp(
+      `^\\s*(?:export\\s+)?${name}\\s*=\\s*(.*)$`,
+      'm'
+    ).exec(raw)
+    return match ? match[1].trim().replace(/^(['"])(.*)\1$/, '$2') : ''
+  })
 }
 
 let bundles
@@ -34,9 +42,10 @@ try {
   process.exit(1)
 }
 
-const knownKeys = [process.env.API_KEY, readEnvFileKey()].filter(
-  (key) => typeof key === 'string' && key.length >= 8
-)
+const knownKeys = [
+  ...KEY_NAMES.map((name) => process.env[name]),
+  ...readEnvFileKeys()
+].filter((key) => typeof key === 'string' && key.length >= 8)
 
 const problems = []
 for (const bundle of bundles) {

@@ -26,8 +26,10 @@ pnpm add food-ingredients-database
 Create a `.env` file with your USDA API key:
 
 ```dotenv
-API_KEY=your_fdc_api_key
+FDC_API_KEY=your_fdc_api_key
 ```
+
+The key can also come from the environment, which takes priority over `.env`. The older name `API_KEY` is still accepted as a fallback, but if your shell already exports an `API_KEY` for another service, that value is used, so prefer `FDC_API_KEY`.
 
 ### 2. Sync via CLI
 

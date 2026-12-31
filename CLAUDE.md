@@ -31,7 +31,7 @@ disagree with `docs/context/`, `docs/context/` wins.
 ## Commands
 
 ```bash
-npm test                      # Vitest (19 tests, MSW mocks the FDC API; no key needed)
+npm test                      # Vitest (20 tests, MSW mocks the FDC API; no key needed)
 npm run typecheck             # tsc --noEmit
 npm run lint                  # ESLint over ts/js/json/md
 npm run build                 # regenerates src/local/bundledShards.ts, then Rollup
@@ -40,7 +40,8 @@ npm run sync:foods -- --provider additional-ingredients --throttleMs 0   # re-im
 npm run validate:meal-coverage -- --meals <meals.json> --ingredients <ingredients.json>
 ```
 
-A real FDC sync needs `API_KEY` in `.env` (gitignored) or the environment. The pre-commit hook runs
+A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. Don't rely on
+`API_KEY`: it's only a fallback, and an unrelated `API_KEY` in the shell wins over `.env`. The pre-commit hook runs
 lint-staged (prettier, eslint --fix, `vitest related`) and `npm run typecheck`.
 
 ## Rules that are easy to get wrong
@@ -51,8 +52,8 @@ lint-staged (prettier, eslint --fix, `vitest related`) and `npm run typecheck`.
   during `npm run build`. Commit it after a re-import, never edit it by hand.
 - **`src/api/` is generated** by Orval from `src/schema/fdc.schema.yml` (`npm run generate:api`).
   Treat those types as external DTOs; the domain model is `FoodRecord` in `src/sync/ports.ts`.
-- **The FDC key is read at runtime only.** `src/customFetch.ts` reads `process.env.API_KEY`
-  per request; the CLI and the direct `syncFoods` entry load `.env` via `src/env.ts`. Never
+- **The FDC key is read at runtime only.** `src/customFetch.ts` reads it per request and sends
+  it as an `X-Api-Key` header, never in the URL; the CLI and the direct `syncFoods` entry load `.env` via `src/env.ts`. Never
   inline env values in `rollup.config.mjs`, and never log request URLs (they carry the key).
   `npm run check:bundle` fails if a bundle contains the key.
 - **Library modules never run anything on import.** Executable entries live in `src/bin/`
