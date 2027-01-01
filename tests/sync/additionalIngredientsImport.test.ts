@@ -1,9 +1,9 @@
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
-import { loadLocalFoods } from '../../src/local'
+import { findFoodById, loadLocalFoods } from '../../src/local'
 import { syncFoods } from '../../src/syncFoods'
 
 const testDir = path.dirname(fileURLToPath(import.meta.url))
@@ -66,6 +66,69 @@ describe('additional ingredients import path', () => {
         })
       })
     )
-    expect(foods.map((food) => food.id).sort()).toEqual(sourceIds)
+    expect(foods.map((food) => food.id).sort()).toEqual(
+      sourceIds.map((id) => `additional-ingredients:${id}`)
+    )
+
+    const apple = foods.find((food) => food.externalId === 'ing_apple')
+    expect(apple).toEqual(
+      expect.objectContaining({
+        id: 'additional-ingredients:ing_apple',
+        provider: 'additional-ingredients',
+        provenance: expect.any(String),
+        createdAt: expect.any(String),
+        lastUpdated: expect.any(String),
+        isCustom: false
+      })
+    )
+  })
+
+  test('old bare ids still resolve and old stores migrate without duplicates', async () => {
+    const workdir = await mkdtemp(
+      path.join(tmpdir(), 'food-additional-legacy-')
+    )
+    const baseDir = path.join(workdir, 'database', 'fdc')
+    const legacyApple = {
+      id: 'ing_apple',
+      provider: 'additional-ingredients',
+      externalId: 'ing_apple',
+      description: 'Apple',
+      dataType: 'Additional ingredient',
+      tags: [],
+      foodNutrients: []
+    }
+    await mkdir(path.join(baseDir, 'shards'), { recursive: true })
+    await writeFile(
+      path.join(baseDir, 'index.json'),
+      JSON.stringify({
+        shards: [{ shard: '0000.json', size: 1 }],
+        lastUpdated: ''
+      })
+    )
+    await writeFile(
+      path.join(baseDir, 'shards', '0000.json'),
+      JSON.stringify([legacyApple])
+    )
+
+    expect((await findFoodById('ing_apple', { baseDir }))?.id).toBe(
+      'additional-ingredients:ing_apple'
+    )
+
+    await syncFoods({
+      providerId: 'additional-ingredients',
+      databaseOptions: { baseDir },
+      throttleMs: 0,
+      logger: { log() {}, error() {} }
+    })
+
+    const apples = (await loadLocalFoods({ baseDir })).filter(
+      (food) => food.externalId === 'ing_apple'
+    )
+    expect(apples.map((food) => food.id)).toEqual([
+      'additional-ingredients:ing_apple'
+    ])
+    expect((await findFoodById('ing_apple', { baseDir }))?.id).toBe(
+      'additional-ingredients:ing_apple'
+    )
   })
 })

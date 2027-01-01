@@ -11,27 +11,34 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
    `scripts/check-dist-secrets.mjs` (run by `npm run check:bundle`) fails the build if a bundle
    contains the key or stops reading it at runtime. Bundles built locally before the fix still
    contain the key.
-2. **No `files` allowlist in `package.json`.** The tarball ships 159 files: workflows,
-   `.ai-context/`, configs, example JSON, scripts. `main` points to `index.js` at the root, which
-   doesn't exist (the CJS bundle is `dist/index.js`), and there is no `exports` or `types` field.
-3. **Test tooling is a runtime dependency.** `msw` and `@faker-js/faker` are in `dependencies`,
-   and `src/index.ts` re-exports `src/api/fdc/fdc.msw.ts`, so they're bundled and pulled into
-   consumers.
-4. **Bundle is near its budget.** `dist/index.esm.js` is 778 KB against an 800 KB limit, with
-   47 foods. Bundled shards plus msw/faker account for most of it; the next data import will
-   fail `check:bundle`.
-5. **Terser always runs.** `createSharedPlugins()` includes a bare `terser()` before the
-   conditional one, so `BUILD_MINIFY=false` (recommended in `.ai-context/USAGE.md`) does not
-   disable minification.
+2. **Fixed (Jan 2027): no `files` allowlist, broken entry points.** The tarball shipped workflows,
+   `.ai-context/`, configs, scripts and example JSON (a local `npm pack` also picked up untracked
+   files such as `.claude/settings.local.json`), and `main` pointed to a missing `index.js`. `package.json` now has `files` (`dist`,
+   `database/sources`, `CHANGELOG.md`), `main` (`dist/index.cjs`), `module`, `types`
+   (`dist/index.d.ts`, bundled by `rollup-plugin-dts`) and an `exports` map. `./dist/*` stays
+   exported so existing deep imports keep working. The tarball is now 16 files (about 220 KB,
+   down from 2.1 MB).
+3. **Fixed (Jan 2027): test tooling was a runtime dependency.** `msw` and `@faker-js/faker` are
+   devDependencies now, and `src/index.ts` no longer re-exports `src/api/fdc/fdc.msw.ts`, so
+   the mock factories are no longer part of the public API.
+4. **Bundle is sized by the data.** Without msw/faker, `dist/index.esm.js` dropped from 778 KB to
+   about 100 KB with 47 foods. Every shard is still bundled, so a large FDC import grows it
+   again; the plan is a curated core in the JS and the full data in a SQLite file.
+5. **Fixed (Jan 2027): terser always ran.** The bare `terser()` in `createSharedPlugins()` is
+   gone, so `BUILD_MINIFY=false` now disables minification.
 
 ## Data integrity
 
-6. **Missing amounts become `0`.** `mapNutrient` in `src/sync/adapters/fdc/fdcAdapter.ts`
-   stores `amount ?? 0` and `unitName ?? 'unit'`. Downstream code cannot tell measured zero from
-   unknown.
-7. **Fields dropped on write.** `toStoredFood` in `jsonShardedDatabaseAdapter.ts` doesn't
-   persist `brandOwner` or `lastUpdated`; the source importer drops `vitamins`, `minerals`,
-   `isCustom` and provenance (`meta.source`).
+6. **Fixed (Jan 2027): missing amounts became `0`.** `NutrientRecord.value` and the stored
+   `amount` are `number | null`; `mapNutrient` and `normalizeFood` keep an absent amount as
+   `null`. What remains:
+   - `unitName` still defaults to `'unit'` when FDC omits it.
+   - The one FDC record already stored (Abalone) was imported before the fix, so its zeros
+     can't be told apart from unknowns until it is re-synced.
+7. **Fixed (Jan 2027): fields dropped on write.** `toStoredFood` persists `brandOwner`,
+   `lastUpdated`, `createdAt`, `isCustom` and `provenance` (the tracked source's `meta.source`).
+   Non-empty `vitamins`/`minerals` in the tracked source now fail validation
+   (`ingredient_micronutrients_unsupported`) instead of being dropped silently.
 8. **Fixed (Dec 2026): FDC sync skipped foods.** The adapter requested `/foods/list` in the API's
    default order (not by id) and then discarded ids `<=` the stored `lastExternalId`, so later
    pages and repeat runs dropped every lower id. It now requests `sortBy=fdcId&sortOrder=asc`,
@@ -48,12 +55,24 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
    - Only the abridged nutrient list is fetched.
 9. **No deletes.** Upsert never removes records, so an ingredient removed from the tracked source
    remains in `database/fdc/`.
-10. **Inconsistent id scheme.** FDC ids are namespaced (`fdc:2706337`); tracked-source ids are
-    not (`ing_apple`), although docs describe ids as `<provider>:<externalId>`. Two providers can
-    collide on the same raw id.
-11. **Source validation is shape-only.** Nothing checks ranges (negative or >100 g per 100 g),
-    sub-component limits (sugar ≤ carbs, saturated fat ≤ fat), energy vs macros, names or
-    categories.
+10. **Fixed (Jan 2027): inconsistent id scheme.** Tracked-source ids are now namespaced
+    (`additional-ingredients:ing_apple`) like FDC ones. For compatibility (`src/sync/foodIds.ts`):
+    - Stores written before the change migrate on read.
+    - `findFoodById('ing_apple')` still resolves.
+    - The mapping version is part of the source hash, so the next sync re-imports everything.
+11. **Fixed (Jan 2027): source validation was shape-only.** It now checks:
+    - no negatives
+    - each mass field ≤ 100 g and energy ≤ 900 kcal
+    - sodium ≤ 40,000 mg
+    - protein + carbs + fat ≤ 105 g
+    - sugar ≤ carbs and saturated fat ≤ fat
+    - stated energy against a fibre-adjusted Atwater estimate (warning above 15 %, error above
+      35 %, with 10 and 20 kcal floors)
+    - a missing name (warning)
+
+    Categories are not checked yet (they wait for the taxonomy). Five tracked ingredients get
+    energy warnings, probably because they use available rather than by-difference
+    carbohydrate.
 
 ## Scale
 
@@ -86,3 +105,8 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
 20. **Fixed (Dec 2026): `totalImported` double-counted multi-page syncs.** `runFoodSync` added the
     run total to a state total that it had already updated after each batch (600 foods were
     recorded as 1,200). It now adds the run total to the value read at the start of the run.
+21. **The library bundle looks for the tracked source in the wrong place.**
+    `additionalIngredientsSource.ts` resolves `../../database/sources/…` from `import.meta.url`.
+    That is right for `dist/cli/index.js`, but from `dist/index.esm.js` and
+    `dist/syncFoods.esm.js` it points one folder above the package. Calling `syncFoods()` from
+    the installed library without a `sourcePath` fails for the tracked provider; the CLI works.

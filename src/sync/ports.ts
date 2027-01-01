@@ -3,7 +3,8 @@ export interface NutrientRecord {
   number?: string
   name: string
   unitName: string
-  value: number
+  /** Amount per 100 g. `null` when the source lists the nutrient without an amount (unknown, not zero). */
+  value: number | null
 }
 
 export interface FoodRecord {
@@ -16,6 +17,12 @@ export interface FoodRecord {
   foodCode?: string
   publicationDate?: string
   lastUpdated?: string
+  /** When the provider first created the record (tracked source `createdAt`). */
+  createdAt?: string
+  /** True for user-defined entries rather than reference foods. */
+  isCustom?: boolean
+  /** Free-text note on where the values came from (tracked source `meta.source`). */
+  provenance?: string
   nutrients: NutrientRecord[]
   tags?: string[]
 }

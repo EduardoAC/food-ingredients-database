@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { matchesLegacyFoodId, migrateLegacyFoodId } from '../sync/foodIds'
 import { bundledIndex, bundledShards } from './bundledShards'
 import type {
   LocalFoodItem,
@@ -42,7 +43,9 @@ async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeFood(raw: any): LocalFoodItem {
   if (raw && typeof raw === 'object' && 'id' in raw) {
-    return raw as LocalFoodItem
+    const item = raw as LocalFoodItem
+    const id = migrateLegacyFoodId(item)
+    return id === item.id ? item : { ...item, id }
   }
 
   const provider = raw?.provider ?? 'unknown'
@@ -67,7 +70,7 @@ function normalizeFood(raw: any): LocalFoodItem {
         raw.foodNutrients.map((nutrient: any) => ({
           number: nutrient?.number ?? nutrient?.id ?? 'unknown',
           name: nutrient?.name ?? 'Unknown',
-          amount: nutrient?.amount ?? nutrient?.value ?? 0,
+          amount: nutrient?.amount ?? nutrient?.value ?? null,
           unitName: nutrient?.unitName ?? 'unit'
         }))
       : []
@@ -133,7 +136,10 @@ export async function findFoodById(
   options: LoadLocalFoodsOptions = {}
 ): Promise<LocalFoodItem | undefined> {
   const foods = await loadLocalFoods(options)
-  return foods.find((food) => food.id === id)
+  return (
+    foods.find((food) => food.id === id) ??
+    foods.find((food) => matchesLegacyFoodId(food, id))
+  )
 }
 
 export async function findFoodByExternalId(

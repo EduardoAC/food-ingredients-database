@@ -603,6 +603,16 @@ function formatHumanOutput(result) {
     })
   }
 
+  const sourceWarnings = result.ingredientSource.issues.filter(
+    (issue) => issue.severity === 'warning'
+  )
+  if (sourceWarnings.length > 0) {
+    lines.push('[meal-coverage] Ingredient source warnings:')
+    sourceWarnings.forEach((issue) => {
+      lines.push(`[meal-coverage] - ${issue.message}`)
+    })
+  }
+
   const flaggedMeals = result.mealStatuses.filter(
     (mealStatus) => mealStatus.status !== 'importable'
   )

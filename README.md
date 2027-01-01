@@ -82,7 +82,7 @@ async function findProteinRichFoods() {
 ### 5. Programmatic Access Helpers
 
 - `loadLocalFoods(options)` – load all foods from shard files when present, otherwise fall back to the bundled snapshot.
-- `findFoodById(id, options)` – look up by canonical identifier (e.g. `fdc:2706337`).
+- `findFoodById(id, options)` – look up by canonical identifier `<provider>:<externalId>` (e.g. `fdc:2706337`, `additional-ingredients:ing_apple`). Bare tracked ids from before v2 (`ing_apple`) still resolve.
 - `findFoodByExternalId(externalId, options)` – look up by third-party identifier (e.g. the raw FDC id `2706337`).
 - `searchLocalFoods(query, { nutrientNumber, nutrientName, maxResults, includeAll })` – text + nutrient filters against the local shard files or bundled fallback (`includeAll` returns the entire result set).
 
@@ -90,7 +90,7 @@ async function findProteinRichFoods() {
 
 Use two validation layers for ingredient coverage work:
 
-- **Tracked raw source**: `database/sources/additional-ingredients.json` contains the full meal-linked ingredient source using stable `id` values that resolve directly from `meal.ingredients[].ingredientId` to `food.id`.
+- **Tracked raw source**: `database/sources/additional-ingredients.json` contains the full meal-linked ingredient source using stable `id` values; `toAdditionalIngredientFoodId(meal.ingredients[].ingredientId)` gives the stored `food.id` (`additional-ingredients:<id>`).
 - **Source validation**: contributor-facing guard while editing raw ingredient inputs. Run `npm run validate:meal-coverage -- --meals /path/to/meals.json --ingredients /path/to/ingredients.json` to verify raw ingredient ids, required per-100g nutrient values, and meal-source consistency.
 - **Database validation**: canonical confidence. Import the tracked source through the normal sync flow into `database/fdc`, load the resulting database with `loadLocalFoods({ baseDir })`, and use the meal fixture as the realistic proof layer.
 
@@ -98,7 +98,10 @@ Use two validation layers for ingredient coverage work:
 
 ```ts
 import fs from 'node:fs/promises'
-import { loadLocalFoods } from 'food-ingredients-database'
+import {
+  loadLocalFoods,
+  toAdditionalIngredientFoodId
+} from 'food-ingredients-database'
 
 const NUTRIENT_NUMBERS = {
   kcal: '208',
@@ -152,7 +155,9 @@ function computeMealNutrition(meal) {
   }
 
   for (const ingredient of meal.ingredients) {
-    const food = foodsById.get(ingredient.ingredientId)
+    const food = foodsById.get(
+      toAdditionalIngredientFoodId(ingredient.ingredientId)
+    )
     if (!food)
       throw new Error(`Missing imported food: ${ingredient.ingredientId}`)
 

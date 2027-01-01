@@ -48,7 +48,7 @@ database; read helpers load what was persisted.
 | `src/local/foodsRepository.ts`                    | Read API. Without `baseDir`, uses `./database/fdc` if present, else the bundled snapshot. With `baseDir`, reads only that directory (no fallback). Every call reloads all shards; search is a linear substring scan.                                                                                            |
 | `src/local/bundledShards.ts`                      | Generated. Imports every shard JSON so the package works with no files on disk.                                                                                                                                                                                                                                 |
 | `src/cli/`                                        | Stricli app `food-ingredients`: `sync init`, `sync run`, `sync status`, `search`. All take `--dataDir`.                                                                                                                                                                                                         |
-| `src/api/`, `src/schema/fdc.schema.yml`           | Orval-generated FDC client, models and MSW/faker mocks. Requests go through `src/customFetch.ts`, which appends the key as a query parameter.                                                                                                                                                                   |
+| `src/api/`, `src/schema/fdc.schema.yml`           | Orval-generated FDC client, models and MSW/faker mocks. Requests go through `src/customFetch.ts`, which sends the key as an `X-Api-Key` header.                                                                                                                                                                 |
 | `scripts/validate-meal-ingredient-coverage.mjs`   | Contributor tool: validates a meals file against an ingredient source (ids resolve, per-100 g numbers present, recomputed meal nutrition within 0.5 of stated). Loads TS via jiti.                                                                                                                              |
 
 ## Sync semantics
@@ -65,13 +65,14 @@ database; read helpers load what was persisted.
 
 ## Build and release
 
-- `npm run build` = `generate-bundled-shards.mjs` + Rollup, three configs: library
-  (`dist/index.{esm,es,js}` from `src/index.ts`), `dist/syncFoods.esm.js` from `src/bin/syncFoods.ts`,
+- `npm run build` = `generate-bundled-shards.mjs` + Rollup, four configs: library
+  (`dist/index.{esm.js,es.js,cjs}` from `src/index.ts`), `dist/syncFoods.esm.js` from `src/bin/syncFoods.ts`,
   and the CLI (`dist/cli/index.js`, shebang) from `src/bin/cli.ts`.
   Env values are not inlined: the key is read at runtime (`src/customFetch.ts`), and
   `scripts/check-dist-secrets.mjs` (part of `check:bundle`) fails if a bundle contains it.
-  Node-resolve bundles dependencies
-  (including `msw` and `@faker-js/faker`, because `src/index.ts` re-exports `fdc.msw`).
+  Node-resolve bundles dependencies; `msw` and `@faker-js/faker` are devDependencies and are not
+  reachable from `src/index.ts`. A fourth config bundles the type declarations into
+  `dist/index.d.ts` (`rollup-plugin-dts`). The library's CJS build is `dist/index.cjs`.
 - CI (`ci.yml`): lint → test:coverage → build → check:bundle. Release (`release.yml`) repeats
   that and runs semantic-release on `main` with npm trusted publishing (OIDC).
 - Node version comes from `.nvmrc` (v24.12.0).

@@ -30,8 +30,8 @@ that isn't added there doesn't reach the bundles.
 - `api/` is produced by `npm run generate:api` (Orval, `orval.config.ts`) from
   `schema/fdc.schema.yml`. Don't edit it by hand, and don't add files inside it: Orval runs with
   `clean: true` and may delete them. ESLint ignores `src/api/**`.
-- `api/fdc/fdc.msw.ts` holds faker-based mocks. It's re-exported from `index.ts` today, which
-  bundles msw and faker (known-issues #3).
+- `api/fdc/fdc.msw.ts` holds faker-based mocks for tests. Don't re-export it from `index.ts`:
+  that bundles msw and faker, which are devDependencies.
 - Change request behaviour in `customFetch.ts`, not in the generated functions.
 - `types/index.d.ts` declares a stale global `GetFoodsListParams`; nothing uses it.
 

@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { migrateLegacyFoodId } from '../foodIds'
 import {
   FoodRecord,
   LocalDatabaseAdapter,
@@ -14,10 +15,11 @@ export interface JsonShardedDatabaseAdapterOptions {
   indexFileName?: string
 }
 
-interface StoredNutrient {
+export interface StoredNutrient {
   number: string
   name: string
-  amount: number
+  /** Amount per 100 g. `null` means unknown, never zero. */
+  amount: number | null
   unitName: string
 }
 
@@ -27,8 +29,13 @@ export interface StoredFoodItem {
   externalId?: string
   description: string
   dataType?: string
+  brandOwner?: string
   publicationDate?: string
+  lastUpdated?: string
+  createdAt?: string
   foodCode?: string
+  isCustom?: boolean
+  provenance?: string
   tags?: string[]
   foodNutrients: StoredNutrient[]
 }
@@ -81,12 +88,14 @@ async function writeJsonFile<T>(filePath: string, data: T) {
 }
 
 function toStoredFood(food: FoodRecord): StoredFoodItem {
-  const nutrients = food.nutrients.map((nutrient: NutrientRecord): StoredNutrient => ({
-    number: nutrient.number ?? nutrient.id,
-    name: nutrient.name,
-    amount: nutrient.value,
-    unitName: nutrient.unitName
-  }))
+  const nutrients = food.nutrients.map(
+    (nutrient: NutrientRecord): StoredNutrient => ({
+      number: nutrient.number ?? nutrient.id,
+      name: nutrient.name,
+      amount: nutrient.value,
+      unitName: nutrient.unitName
+    })
+  )
 
   return {
     id: food.id,
@@ -94,8 +103,13 @@ function toStoredFood(food: FoodRecord): StoredFoodItem {
     externalId: food.externalId,
     description: food.name,
     dataType: food.dataType,
+    brandOwner: food.brandOwner,
     publicationDate: food.publicationDate,
+    lastUpdated: food.lastUpdated,
+    createdAt: food.createdAt,
     foodCode: food.foodCode,
+    isCustom: food.isCustom,
+    provenance: food.provenance,
     tags: food.tags ?? [],
     foodNutrients: nutrients
   }
@@ -124,7 +138,14 @@ class JsonShardedDatabaseAdapter implements LocalDatabaseAdapter {
   async init(): Promise<void> {
     await ensureDirectory(this.baseDir)
     await ensureDirectory(this.shardsDir)
-    await ensureFile(this.indexFile, JSON.stringify({ shards: [], lastUpdated: new Date().toISOString() }, null, 2))
+    await ensureFile(
+      this.indexFile,
+      JSON.stringify(
+        { shards: [], lastUpdated: new Date().toISOString() },
+        null,
+        2
+      )
+    )
     await ensureFile(this.stateFile, '{}')
   }
 
@@ -198,7 +219,12 @@ class JsonShardedDatabaseAdapter implements LocalDatabaseAdapter {
     for (const entry of index.shards) {
       const shardPath = path.resolve(this.shardsDir, entry.shard)
       const shardFoods = await readJsonFile<StoredFoodItem[]>(shardPath, [])
-      results.push(...shardFoods)
+      results.push(
+        ...shardFoods.map((food) => ({
+          ...food,
+          id: migrateLegacyFoodId(food)
+        }))
+      )
     }
     return results
   }

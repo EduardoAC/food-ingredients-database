@@ -2,6 +2,7 @@
 
 The core: domain types, the sync loop, and the adapters on both sides of it.
 
+- `foodIds.ts`: canonical id helpers (`toFoodId`, legacy bare-id migration and lookup).
 - `ports.ts`: `FoodRecord`, `NutrientRecord`, `SyncState`, and the two ports
   `DataSourceAdapter` (`fetchBatch`) and `LocalDatabaseAdapter` (`init`, `upsertFoods`,
   `readSyncState`, `writeSyncState`). Changing these changes the public API.
@@ -26,13 +27,16 @@ The core: domain types, the sync loop, and the adapters on both sides of it.
 
 ## Data rules
 
-- Missing values: `mapNutrient` still turns an absent amount into `0` (known-issues #6). New code
-  must not add more defaults like this; prefer leaving a nutrient out, or `null` once the model
-  supports it.
-- Ids: FDC records are `fdc:<fdcId>`. Tracked-source ids aren't namespaced yet (#10); don't add a
-  third scheme.
-- `toStoredFood` drops `brandOwner` and `lastUpdated` (#7). When you add a field to `FoodRecord`,
-  persist it in `toStoredFood` and read it in `local/foodsRepository.ts`.
+- Missing values: an absent amount is `null` (`NutrientRecord.value: number | null`). Never
+  default it to `0`; leave a nutrient out when the source doesn't list it.
+- Ids: every record is `<provider>:<externalId>`; build them with `toFoodId`. Tracked-source
+  ids used to be bare, and `foodIds.ts` keeps old stores and lookups working.
+- When you add a field to `FoodRecord`, persist it in `toStoredFood`, add it to `StoredFoodItem`,
+  and read it in `local/foodsRepository.ts`.
+- When the tracked-source mapping changes, bump `ADDITIONAL_INGREDIENTS_MAPPING_VERSION` so the
+  next sync re-imports every ingredient.
+- Source validation issues carry `severity`: `error` drops the ingredient and fails the import,
+  `warning` is only reported.
 - Upsert is last-write-wins by `id` and never deletes (#9). It rewrites every shard per batch
   (#12), so keep batch counts low for large imports.
 

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { loadLocalFoods } from '../../src/local'
+import { toAdditionalIngredientFoodId } from '../../src/sync/additionalIngredientsSource'
 
 const testDir = path.dirname(fileURLToPath(import.meta.url))
 const fixtureDir = path.resolve(testDir, '..', 'fixtures', 'meal-coverage')
@@ -106,7 +107,9 @@ function computeMealNutrition(
   }
 
   for (const ingredient of meal.ingredients) {
-    const food = foodsById.get(ingredient.ingredientId)
+    const food = foodsById.get(
+      toAdditionalIngredientFoodId(ingredient.ingredientId)
+    )
     if (!food) {
       throw new Error(`Missing food record for ${ingredient.ingredientId}`)
     }
@@ -164,17 +167,26 @@ describe('meal coverage database confidence', () => {
     )
 
     for (const ingredientId of additionalIngredientIds) {
-      expect(databaseIds.has(ingredientId)).toBe(true)
+      expect(databaseIds.has(toAdditionalIngredientFoodId(ingredientId))).toBe(
+        true
+      )
     }
 
     for (const ingredientId of TRACKED_NEW_INGREDIENT_IDS) {
-      expect(databaseIds.has(ingredientId)).toBe(true)
+      expect(databaseIds.has(toAdditionalIngredientFoodId(ingredientId))).toBe(
+        true
+      )
       expect(usedIngredientIds.has(ingredientId)).toBe(true)
     }
 
     const missingRefs = meals.flatMap((meal) =>
       meal.ingredients
-        .filter((ingredient) => !foodsById.has(ingredient.ingredientId))
+        .filter(
+          (ingredient) =>
+            !foodsById.has(
+              toAdditionalIngredientFoodId(ingredient.ingredientId)
+            )
+        )
         .map((ingredient) => ({
           mealId: meal.id,
           mealName: meal.name,

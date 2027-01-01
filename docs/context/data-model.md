@@ -16,16 +16,19 @@ provider payload ──map──► FoodRecord (in memory) ──toStoredFood─
 
 | Field             | Notes                                                                                              |
 | ----------------- | -------------------------------------------------------------------------------------------------- |
-| `id`              | Canonical id. FDC: `fdc:<fdcId>`. Tracked source: the raw source id.                               |
+| `id`              | Canonical id `<provider>:<externalId>`: `fdc:<fdcId>`, `additional-ingredients:<source id>`.       |
 | `externalId`      | Provider's own id (`fdcId` as string, or the source id).                                           |
 | `provider`        | `fdc` or `additional-ingredients`.                                                                 |
 | `name`            | FDC `description`; source `name` (falls back to id).                                               |
 | `dataType`        | FDC data type (`Foundation`, `SR Legacy`, `Survey (FNDDS)`, `Branded`) or `Additional ingredient`. |
-| `brandOwner`      | FDC branded foods only. **Dropped on write.**                                                      |
+| `brandOwner`      | FDC branded foods only.                                                                            |
 | `foodCode`        | FNDDS food code.                                                                                   |
 | `publicationDate` | FDC publication date; source `updatedAt` date part.                                                |
-| `lastUpdated`     | Source `updatedAt`. **Dropped on write.**                                                          |
-| `nutrients[]`     | `{ id, number?, name, unitName, value }`.                                                          |
+| `lastUpdated`     | Source `updatedAt`.                                                                                |
+| `createdAt`       | Tracked source `createdAt`.                                                                        |
+| `isCustom`        | Tracked source `isCustom`.                                                                         |
+| `provenance`      | Tracked source `meta.source` (where the values came from).                                         |
+| `nutrients[]`     | `{ id, number?, name, unitName, value }`; `value` is `number \| null` (`null` = unknown).          |
 | `tags[]`          | Tracked source only: `category:<x>`, `allergen:<x>`.                                               |
 
 ### `StoredFoodItem` (shards; also `LocalFoodItem`)
@@ -48,19 +51,22 @@ provider payload ──map──► FoodRecord (in memory) ──toStoredFood─
 
 Renames on write: `name` → `description`, `nutrients[].value` → `foodNutrients[].amount`,
 nutrient `id` collapses into `number` (falls back to the name when FDC gave no number).
+`brandOwner`, `lastUpdated`, `createdAt`, `isCustom` and `provenance` are stored as they are.
+Stores written before ids were namespaced migrate bare tracked ids on read (`src/sync/foodIds.ts`).
 
 ## Defaults that hide missing data
 
-| Where                                | Missing input    | Stored as                   |
-| ------------------------------------ | ---------------- | --------------------------- |
-| `fdcAdapter.ts` `mapNutrient`        | `amount`         | `0`                         |
-| `fdcAdapter.ts` `mapNutrient`        | `unitName`       | `"unit"`                    |
-| `fdcAdapter.ts` `mapNutrient`        | `number`, `name` | id `name` or `"unknown"`    |
-| `fdcAdapter.ts` `mapFood`            | `description`    | `"Unknown food"`            |
-| `foodsRepository.ts` `normalizeFood` | legacy rows      | same defaults again on read |
+| Where                                | Missing input    | Stored as                |
+| ------------------------------------ | ---------------- | ------------------------ |
+| `fdcAdapter.ts` `mapNutrient`        | `amount`         | `null` (unknown)         |
+| `fdcAdapter.ts` `mapNutrient`        | `unitName`       | `"unit"`                 |
+| `fdcAdapter.ts` `mapNutrient`        | `number`, `name` | id `name` or `"unknown"` |
+| `fdcAdapter.ts` `mapFood`            | `description`    | `"Unknown food"`         |
+| `foodsRepository.ts` `normalizeFood` | legacy rows      | same defaults on read    |
 
-Nutrients FDC does not report are simply absent from `foodNutrients[]`, which is correct.
-The problem is the first row: an absent amount becomes a measured-looking zero.
+Nutrients FDC does not report are absent from `foodNutrients[]`; a nutrient listed without an
+amount is stored with `amount: null`. Data imported before this change (the Abalone record) may
+still hold `0` for unknowns.
 
 ## Storage layout (`database/fdc/`)
 
@@ -69,8 +75,9 @@ The problem is the first row: an absent amount becomes a measured-looking zero.
   Shard membership is positional, so inserting one food shifts every later shard.
 - `sync-state.json`: `{ [provider]: { provider, cursor?, lastExternalId?, totalImported, lastSyncedAt } }`.
 
-Current content (v1.1.0): 47 foods in one shard. 1 from FDC (Abalone, 65 nutrients), 46 from
-the tracked source (8 nutrients each). 70 of 433 stored amounts are `0`.
+Current content: 47 foods in one shard. 1 from FDC (Abalone, 65 nutrients), 46 from
+the tracked source (8 nutrients each). 70 of 433 stored amounts are `0`, most of them explicit
+zeros in the tracked source.
 
 ## Tracked ingredient source (`database/sources/additional-ingredients.json`)
 
@@ -107,11 +114,13 @@ the tracked source (8 nutrients each). 70 of 433 stored amounts are `0`.
 ```
 
 - Validation (`validateAdditionalIngredientSourceDocument`): object with an `ingredients` array,
-  non-empty unique `id`, all 8 nutrient fields finite numbers. Nothing checks ranges,
-  `name`, `category` values or plausibility.
+  non-empty unique `id`, all 8 nutrient fields finite numbers, then plausibility checks (ranges,
+  macro sum, sub-components, energy against macros) and non-empty micronutrients as errors.
+  Issues have a `severity`; only errors fail the import. `category` values are not checked yet.
 - Mapping: `calories→208 KCAL`, `protein→203 G`, `carbs→205 G`, `fat→204 G`, `fiber→291 G`,
   `sugar→269 G`, `saturatedFat→606 G`, `sodium→307 MG`.
-- **Not imported:** `vitamins`, `minerals` (all empty today), `isCustom`, `createdAt`, `meta.source`.
+- `createdAt`, `isCustom` and `meta.source` (as `provenance`) are imported. `vitamins` and
+  `minerals` are not; validation rejects them when non-empty so nothing is dropped silently.
 - Provenance: values were normalised from a chat-derived meal file, and the paired meals are
   flagged `isEstimated: true`. Treat them as estimates, not reference data.
 - Carbohydrate convention: nutrient 205 is USDA "carbohydrate by difference" (includes fibre).
@@ -121,7 +130,7 @@ the tracked source (8 nutrients each). 70 of 433 stored amounts are `0`.
 ## Meal fixture (`tests/fixtures/meal-coverage/meals.json`)
 
 31 meals: `{ id, name, slot, servings, nutrition{kcal…saltG}, ingredients[{ingredientId, amountG}], isEstimated }`.
-`ingredientId` resolves directly to `food.id`. Used as a proof that the database reproduces
+`ingredientId` is the bare source id; `toAdditionalIngredientFoodId(ingredientId)` gives `food.id`. Used as a proof that the database reproduces
 meal totals (`tests/local/mealCoverageDatabase.test.ts`); it is the closest thing the repo
 has to a labelled evaluation set.
 
