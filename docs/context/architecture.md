@@ -1,35 +1,55 @@
 # Architecture
 
-Snapshot of how the code is put together (v1.1.0, Dec 2026). For record shapes see
-[data-model.md](./data-model.md); for defects see [known-issues.md](./known-issues.md).
+How the code is put together today (v2.0.0, Jan 2027), and the target design it is moving
+toward. For record shapes see [data-model.md](./data-model.md); for defects see
+[known-issues.md](./known-issues.md). Diagrams are Mermaid, so they render on GitHub.
 
 ## Shape
 
 Ports and adapters. One sync loop moves `FoodRecord`s from a data source into a local
 database; read helpers load what was persisted.
 
-```text
-             ┌─────────────────────── providers/ ────────────────────────┐
-             │ ProviderRegistry ── fdcProvider ── additionalIngredients… │
-             └───────────────┬───────────────────────────────────────────┘
-                             │ createAdapter(options)
-                             ▼
- FDC REST API ──► FdcDataSourceAdapter ─┐
- (Orval client)                         │  DataSourceAdapter.fetchBatch()
- database/sources/ ──► AdditionalIngre- ┤        returns FoodRecord[]
- additional-ingredients.json  dientsAdap│
-                                        ▼
-                        runFoodSync()  (sync/services/foodSyncService.ts)
-                                        │  LocalDatabaseAdapter.upsertFoods()
-                                        ▼                 .read/writeSyncState()
-                     JsonShardedDatabaseAdapter ──► database/fdc/{index.json,
-                                                      shards/NNNN.json, sync-state.json}
-                                        │
-              build: generate-bundled-shards.mjs ──► src/local/bundledShards.ts
-                                        ▼
-       local/foodsRepository.ts: loadLocalFoods · findFoodById · searchLocalFoods
-                                        ▲
-                          cli/ (Stricli): sync init|run|status, search
+```mermaid
+flowchart LR
+  subgraph Entry["Entry points (src/bin, src/cli)"]
+    CLI["food-ingredients CLI<br/>sync init · sync run · sync status · search"]
+    SF["syncFoods()"]
+  end
+
+  REG["ProviderRegistry<br/>src/providers"]
+
+  subgraph Sources["DataSourceAdapter.fetchBatch()"]
+    FDCA["FdcDataSourceAdapter<br/>GET /v1/foods/list, sorted by fdcId"]
+    ADDA["AdditionalIngredientsAdapter<br/>validated tracked JSON, content hash"]
+  end
+
+  API[("USDA FDC REST API")]
+  SRC[("database/sources/<br/>additional-ingredients.json")]
+
+  LOOP["runFoodSync()<br/>fetch → upsert → write state"]
+
+  subgraph Store["LocalDatabaseAdapter"]
+    SH["JsonShardedDatabaseAdapter"]
+  end
+
+  FILES[("database/fdc/<br/>index.json · shards/NNNN.json · sync-state.json")]
+  GEN["generate-bundled-shards.mjs<br/>(npm run build)"]
+  BUN["src/local/bundledShards.ts"]
+  READ["src/local/foodsRepository.ts<br/>loadLocalFoods · findFoodById · searchLocalFoods"]
+
+  CLI --> REG
+  SF --> REG
+  REG --> FDCA
+  REG --> ADDA
+  API --> FDCA
+  SRC --> ADDA
+  FDCA --> LOOP
+  ADDA --> LOOP
+  LOOP --> SH --> FILES
+  FILES --> GEN --> BUN
+  FILES --> READ
+  BUN --> READ
+  CLI -. search .-> READ
 ```
 
 ## Modules
@@ -86,3 +106,303 @@ database; read helpers load what was persisted.
 - **New store** → implement `LocalDatabaseAdapter` and pass it as `database` to `syncFoods()`.
   The read API (`foodsRepository.ts`) is hard-wired to the shard layout, so a new store also
   needs its own reader.
+
+## Target architecture (planned, not built yet)
+
+Where the package is heading: one commercial-safe package with every basic ingredient, seeded from
+permissive sources and then curated in this repo as the source of truth. Build against the
+current code above; use this section to keep new work pointed the same way. The training-data
+requirements are in
+[training-dataset-roadmap.md](./training-dataset-roadmap.md).
+
+### At a glance
+
+One curated JSON source builds both tiers of a single npm package: a ~1k-food core bundled in the
+JS, and the full dataset as a SQLite file. People edit only the curated JSON; both tiers are
+build outputs.
+
+```mermaid
+flowchart TB
+  subgraph Sources["Permissive sources"]
+    direction LR
+    F["FDC Foundation<br/>CC0 · priority 1"]
+    S["FDC SR Legacy<br/>CC0 · priority 2"]
+    C["UK CoFID<br/>OGL · priority 3"]
+    Q["CIQUAL (later)<br/>Etalab 2.0 · priority 4"]
+  end
+
+  I["Importers and aggregation<br/>bulk adapter per source · merge by priority · null for unknown"]
+  G["Curated source of truth in Git<br/>database/curation/ingredients.json · taxonomy · overrides with citations · core flag"]
+  B["scripts/build-data.mjs<br/>deterministic, runs at release"]
+
+  subgraph Pkg["npm package: food-ingredients-database"]
+    direction LR
+    CORE["Bundled core (in the JS)<br/>~1k staples · core 8 nutrients<br/>group, subgroup, state, tags"]
+    DB[("data/ingredients.sqlite<br/>every ingredient · full panel<br/>provenance · portions · FTS5")]
+  end
+
+  RT["Any runtime, synchronous<br/>browser · React Native · edge · Node"]
+  DRV["Any SQLite driver<br/>node:sqlite · better-sqlite3<br/>sql.js · expo-sqlite"]
+
+  F --> I
+  S --> I
+  C --> I
+  Q -.-> I
+  I --> G --> B
+  B --> CORE
+  B --> DB
+  CORE --> RT
+  DB --> DRV
+
+  classDef truth fill:#e6f0fb,stroke:#1f6feb,stroke-width:2px
+  classDef later stroke-dasharray:4 4
+  class G truth
+  class Q later
+```
+
+### Domain model
+
+A canonical `Ingredient` is separate from what each source says about it. Each shipped nutrient
+value records the source, method and convention it came from. Unknown is `null`, never `0`, and
+aggregation picks by source priority (Foundation, SR Legacy, CoFID, CIQUAL, then the tracked
+estimates). `FoodRecord` stays until readers have switched over.
+
+```mermaid
+classDiagram
+  direction LR
+  class Ingredient {
+    id: ing~slug~
+    name: string
+    synonyms: string[]
+    group: GroupId
+    subgroup: SubgroupId
+    state: raw | cooked | dried | canned
+    tags: string[]
+    core: boolean
+    densityGPerMl?: number
+    nutrients: Map~NutrientKey, NutrientValue~
+  }
+  class SourceLink {
+    matchMethod: exact | curated | fuzzy
+    confidence: number
+  }
+  class SourceRecord {
+    id: provider~externalId~
+    provider: string
+    sourceVersion: string
+    licence: string
+    url: string
+    retrievedAt: date
+  }
+  class NutrientValue {
+    value: number | null
+    unit: canonical unit
+    source: SourceRecord id
+    method: analytical | calculated | imputed | label | estimated
+    convention?: by_difference | available
+  }
+  class Nutrient {
+    key: energyKcal | proteinG | ...
+    fdcNumber: string
+    unit: string
+    core: boolean
+  }
+  class Portion {
+    label: cup | tbsp | piece
+    grams: number
+  }
+  class Group {
+    id: string
+    name: string
+    parent?: Group
+  }
+
+  Ingredient "1" --> "1..*" SourceLink
+  SourceLink "*" --> "1" SourceRecord
+  SourceRecord "1" --> "*" NutrientValue : raw values
+  Ingredient "1" --> "*" NutrientValue : aggregated per 100 g
+  NutrientValue "*" --> "1" Nutrient
+  Ingredient "1" --> "*" Portion
+  Ingredient "*" --> "1" Group
+```
+
+### Import and build pipeline
+
+Source data reaches the package only through a reviewed PR and the quality gates; a failed gate
+stops the release. Downloads are cached in a gitignored `.cache/`, and the build is
+deterministic.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Dev as Maintainer
+  participant Rel as Source release<br/>(FDC bulk, CoFID)
+  participant Imp as Bulk importer<br/>(FoodProvider)
+  participant Agg as src/aggregate
+  participant Cur as database/curation<br/>(Git)
+  participant QA as check:data-quality
+  participant Build as build-data.mjs
+  participant NPM as npm package
+
+  Dev->>Imp: sync run --provider fdc-bulk
+  Imp->>Rel: download pinned release (date + SHA-256)
+  Rel-->>Imp: full nutrients, categories, portions
+  Imp->>Agg: SourceRecords (value | null, licence)
+  Agg->>Cur: read curated list, links, overrides
+  Agg-->>Cur: proposed links and values for review
+  Dev->>Cur: review and edit in a PR
+  Cur->>QA: ranges, sub-components, energy, core-8 fill
+  alt any error
+    QA-->>Dev: fail the build with the rows to fix
+  else clean
+    QA->>Build: curated JSON
+    Build->>NPM: src/local/bundledCore.ts (core tier)
+    Build->>NPM: data/ingredients.sqlite (full tier)
+    NPM-->>Dev: semantic-release publishes feat(data) / fix(data)
+  end
+```
+
+### SQLite schema
+
+`data/ingredients.sqlite` holds the full dataset in normalised tables, one row per nutrient value
+(`NULL` = unknown). An FTS5 table `ingredients_fts` (names and synonyms) serves text search and is
+not drawn. The file is built with `node:sqlite` at build time; the SDK takes no SQLite dependency,
+so apps bring a driver.
+
+```mermaid
+erDiagram
+  groups ||--o{ groups : "parent of"
+  groups ||--o{ ingredients : classifies
+  ingredients ||--o{ synonyms : "known as"
+  ingredients ||--o{ portions : "measured as"
+  ingredients ||--o{ ingredient_nutrients : has
+  nutrients ||--o{ ingredient_nutrients : "value of"
+  source_records ||--o{ ingredient_nutrients : supplies
+  ingredients ||--o{ ingredient_sources : "linked to"
+  source_records ||--o{ ingredient_sources : "linked from"
+
+  meta {
+    text schema_version
+    text data_version
+    text built_at
+  }
+  groups {
+    text id PK
+    text name
+    text parent_id FK
+  }
+  ingredients {
+    text id PK "ing:slug"
+    text name
+    text group_id FK
+    text state "raw, cooked, dried, canned"
+    int core "1 = in bundled core"
+    real density_g_per_ml "NULL if unknown"
+  }
+  synonyms {
+    text ingredient_id FK
+    text synonym
+  }
+  portions {
+    text ingredient_id FK
+    text label "cup, tbsp, piece"
+    real grams
+  }
+  nutrients {
+    text key PK "energyKcal, proteinG"
+    text fdc_number
+    text unit
+    int core
+  }
+  ingredient_nutrients {
+    text ingredient_id FK
+    text nutrient_key FK
+    real value "NULL = unknown"
+    text source_id FK
+    text method
+    text convention
+  }
+  source_records {
+    text id PK "provider:externalId"
+    text provider
+    text source_version
+    text licence
+    text url
+  }
+  ingredient_sources {
+    text ingredient_id FK
+    text source_id FK
+    text match_method
+    real confidence
+  }
+```
+
+### Query API over both tiers
+
+Apps call one API. A repository reads either the bundled core or the SQLite file, with the same
+ids and result shapes. `getNutrients` scales per-100 g values and converts ml and portions, and
+returns `null` when it can't. A nutrient filter never matches a `null` value.
+
+```mermaid
+flowchart LR
+  subgraph Apps["Apps"]
+    WEB["Browser / React Native / edge"]
+    SRV["Node server or mobile with SQLite"]
+  end
+
+  subgraph SDK["SDK query API (src/index.ts)"]
+    direction TB
+    Q1["getIngredient(id)"]
+    Q2["listIngredients({ group, tags, diet,<br/>nutrients: { proteinG: { min: 20 } },<br/>sort, limit, offset })"]
+    Q3["searchIngredients(text, { fuzzy, synonyms })"]
+    Q4["getNutrients(id, { grams | ml | portion })"]
+    Q5["listGroups() · listNutrients()"]
+  end
+
+  subgraph Repos["IngredientRepository"]
+    CR["Core repository<br/>in-memory index, built once"]
+    SR["createSqliteRepository(db)<br/>any driver with prepare / all"]
+  end
+
+  CORE["Bundled core<br/>~1k staples, core 8"]
+  DB[("data/ingredients.sqlite<br/>full panel")]
+
+  WEB --> SDK
+  SRV --> SDK
+  SDK --> CR
+  SDK --> SR
+  CR --> CORE
+  SR --> DB
+```
+
+### Source-of-truth lifecycle
+
+New source releases arrive as reviewed PRs, never as direct writes. Manual curation takes the
+same path. Each source record keeps its licence, and the build generates the `NOTICE` file that the
+OGL and Etalab terms require.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Cron as Scheduled GitHub Action
+  participant Src as Source releases
+  participant Pipe as Import + aggregate + quality gates
+  participant PR as Data PR
+  actor Rev as Reviewer
+  participant Main as main
+  participant Rel as semantic-release
+
+  Cron->>Src: check for new releases (weekly)
+  alt nothing new
+    Src-->>Cron: no change, stop
+  else new release
+    Src-->>Pipe: pinned download
+    Pipe->>Pipe: re-import, re-aggregate, run gates
+    Pipe->>PR: open PR with a readable data diff<br/>(added, changed, removed, per nutrient)
+    Rev->>PR: review, edit curation, approve
+    Note over PR,Main: nothing merges unreviewed
+    PR->>Main: merge
+    Main->>Rel: build data, publish new version
+    Note over Main: removed ingredients become tombstones<br/>with replacedBy, and ids are never reused
+  end
+```
