@@ -12,6 +12,9 @@ Fails (exit 1) when:
   - a SKILL.md has no valid frontmatter (name = directory, description 1-1024 chars,
     compatibility 1-500 chars, license and metadata present)
   - a skill or agent file contains hidden or bidirectional Unicode characters
+  - the workflow code (workflowCode in the lock: scripts/workflow.mjs, route-change.mjs,
+    check-workflows.mjs, guard-writes.mjs and every file under workflows/) is missing,
+    changed, unlisted, irregular or holds hidden Unicode
   - a skill script imports anything outside the allowlist, or uses a forbidden capability:
     network, subprocesses, eval, environment variables, the global object, or installs
     (project policy: skills run offline and self-contained)
@@ -43,6 +46,16 @@ import unicodedata
 LOCK_PATH = os.path.join("third_party", "skills.lock.json")
 SKILLS_DIR = "skills"
 AGENTS_DIR = "agents"
+WORKFLOWS_DIR = "workflows"
+# The workflow code is locked in its own section (workflowCode), never in guides: rehash
+# rebuilds guides from AGENTS.md files only and would drop anything else there.
+WORKFLOW_CODE_FILES = (
+    "scripts/workflow.mjs",
+    "scripts/route-change.mjs",
+    "scripts/check-workflows.mjs",
+    "scripts/guard-writes.mjs",
+)
+WORKFLOW_SUFFIXES = {".json", ".md"}
 ALLOWED_LICENSES = {"Apache-2.0", "MIT", "BSD-3-Clause", "CC-BY-4.0"}
 SKILL_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -429,6 +442,45 @@ def load_lock():
         return json.load(handle)
 
 
+def workflow_code_files():
+    """The workflow code on disk: the listed scripts that exist, and every regular file under
+    workflows/, plus the irregular entries under workflows/."""
+    files, irregular = walk(WORKFLOWS_DIR)
+    listed = [path for path in WORKFLOW_CODE_FILES if os.path.lexists(path)]
+    return sorted(set(files) | set(listed)), irregular
+
+
+def check_workflow_code(lock):
+    problems = []
+    locked = lock.get("workflowCode", {})
+    present, irregular = workflow_code_files()
+    for path, kind in irregular:
+        problems.append("%s not allowed under %s/: %s" % (kind, WORKFLOWS_DIR, path))
+    for path in present:
+        if path.startswith(WORKFLOWS_DIR + "/") and os.path.splitext(path)[1] not in WORKFLOW_SUFFIXES:
+            problems.append("file type not allowed under %s/: %s" % (WORKFLOWS_DIR, path))
+    for path in sorted(locked):
+        if path not in WORKFLOW_CODE_FILES and not path.startswith(WORKFLOWS_DIR + "/"):
+            problems.append("not workflow code, but listed in workflowCode: %s" % path)
+    for path in sorted(set(present) - set(locked)):
+        problems.append("unknown file (not in the lock, workflowCode): %s" % path)
+    for path, digest in sorted(locked.items()):
+        if not os.path.isfile(path) or os.path.islink(path):
+            problems.append("missing locked file (workflowCode): %s" % path)
+        elif sha256(path) != digest:
+            problems.append("hash mismatch (workflowCode): %s" % path)
+    for path in present:
+        if os.path.islink(path) or not os.path.isfile(path):
+            continue
+        text = read_text(path)
+        if text is None:
+            problems.append("not valid UTF-8 text: %s" % path)
+            continue
+        for number, bad in hidden_characters(text):
+            problems.append("hidden or bidirectional Unicode in %s:%d (%s)" % (path, number, ", ".join(bad)))
+    return problems
+
+
 def check(lock):
     problems = []
     locked = {}
@@ -530,6 +582,7 @@ def check(lock):
         if path.startswith(SKILLS_DIR + "/"):
             for reason, snippet in forbidden_uses(path, text, lock):
                 problems.append("forbidden in skill script %s: %s (%r)" % (path, reason, snippet))
+    problems.extend(check_workflow_code(lock))
     return problems
 
 
@@ -555,8 +608,15 @@ def rehash(lock):
                 changed.append(path)
     if guides != lock.get("guides"):
         changed.append("guides")
+    workflow_code = {}
+    for path in workflow_code_files()[0]:
+        if os.path.isfile(path) and not os.path.islink(path):
+            workflow_code[path] = sha256(path)
+    if workflow_code != lock.get("workflowCode"):
+        changed.append("workflowCode")
     lock["agents"] = agents
     lock["guides"] = guides
+    lock["workflowCode"] = workflow_code
     with open(LOCK_PATH, "w", encoding="utf-8") as handle:
         json.dump(lock, handle, indent=2, ensure_ascii=False)
         handle.write("\n")

@@ -6,6 +6,7 @@ set -e
 npm run lint
 npm run verify:skills
 npm run check:claude
+npm run check:workflows
 npm run test:skills
 npm run typecheck
 npm test
