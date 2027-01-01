@@ -173,6 +173,31 @@ test("an allowed tool must run one of the skill's own scripts", () => {
   }
 })
 
+test('an agent id that is not a plain name is rejected before any file is read or written', () => {
+  const { root, config, put } = fixture()
+  try {
+    put('README.md', '# outside the agents folder\n')
+    for (const id of ['../README', '../../escape', 'Demo', 'demo/nested', '']) {
+      const bad = structuredClone(config)
+      bad.agents = { [id]: config.agents.demo }
+      assert.match(
+        validateConfig(bad, root).join('\n'),
+        /invalid id/,
+        `id ${JSON.stringify(id)}`
+      )
+      put('integrations/claude-code/config.json', JSON.stringify(bad))
+      assert.throws(() => write(root), /invalid id/)
+    }
+    assert.equal(fs.existsSync(path.join(root, '.claude')), false)
+    assert.equal(
+      fs.readFileSync(path.join(root, 'README.md'), 'utf-8'),
+      '# outside the agents folder\n'
+    )
+  } finally {
+    cleanup(root)
+  }
+})
+
 test('an agent that references an unconfigured skill fails the build', () => {
   const { root, put } = fixture()
   try {

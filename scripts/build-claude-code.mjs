@@ -100,6 +100,14 @@ export function validateConfig(config, root) {
     )
   }
   for (const [id, agent] of Object.entries(config.agents ?? {})) {
+    // The id becomes a path (agents/<id>.md, .claude/agents/<id>.md): a plain name only, so
+    // the generator can never read or write outside those folders.
+    if (!SKILL_NAME.test(id)) {
+      problems.push(
+        `agent ${JSON.stringify(id)}: invalid id (lowercase letters, digits and single hyphens only)`
+      )
+      continue
+    }
     if (!fs.existsSync(path.join(root, 'agents', `${id}.md`)))
       problems.push(`agent ${id}: agents/${id}.md does not exist`)
     const description = String(agent.description ?? '')
