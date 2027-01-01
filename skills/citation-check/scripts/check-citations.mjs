@@ -9,6 +9,11 @@
  *   - "verified" is only claimed where the run could have verified it. Agents have no network
  *     access by project policy, so a report that claims web access is an error and its claim
  *     is not trusted; a cited repository file must exist under the repository root
+ *   - records read from an --input file are cited by their exact record id, and script
+ *     findings (DC-nnn, OS-nnn) cited by a finding exist in the --findings outputs with the
+ *     same target
+ *   - every finding has something checkable: a source with an id or URL, or a cited
+ *     script finding id
  *   - a finding that proposes a new value carries at least one verified source
  *   - evidence statements carry citations
  *   - the report itself is well formed (ids, targets, severities)
@@ -19,19 +24,24 @@
  *
  * Usage:
  *   node skills/citation-check/scripts/check-citations.mjs <report> [<report> ...] [--store database/fdc]
- *        [--format json|text] [--out <file>] [--no-fail]
+ *        [--input <records>]... [--findings <script output>]... [--format json|text]
+ *        [--out <file>] [--no-fail]
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { loadRecords } from '../../composition-checks/scripts/check-records.mjs'
 
-export const TOOL_VERSION = '1.0.0'
+export const TOOL_VERSION = '1.1.0'
 
 const DOI = /^10\.\d{4,9}\/\S+$/i
 const PMID = /^\d{1,9}$/
 const FDC = /^fdc:\d+$/i
 const NAMESPACED = /^[a-z][a-z0-9-]*:[A-Za-z0-9_.-]+$/
 const REPO_PATH = /^(database|docs|src|tests|skills|agents|evaluation)\//
+/** A script finding id: DC-nnn (composition-checks) or OS-nnn (outlier-screen). */
+const FINDING_ID = /^(DC|OS)-\d+$/
+const FINDING_ID_IN_TEXT = /\b(?:DC|OS)-\d+\b/g
 const SEVERITIES = new Set(['error', 'warning', 'info'])
 const VERIFICATION = new Set(['verified', 'unverified'])
 /** Recommendation wording that proposes a concrete replacement value. */
@@ -73,6 +83,8 @@ export function classifyIdentifier(id) {
   if (DOI.test(doiOf(value))) return 'doi'
   if (/^pmid:\s*\d+$/i.test(value) || PMID.test(value)) return 'pmid'
   if (FDC.test(value)) return 'fdc'
+  if (FINDING_ID.test(value)) return 'finding-id'
+  if (/^reports\//.test(value)) return 'report-path'
   if (REPO_PATH.test(value)) return 'repo-path'
   if (NAMESPACED.test(value)) return 'namespaced'
   if (/^10\./.test(value)) return 'malformed-doi'
@@ -112,6 +124,47 @@ function loadStoreIds(storeDir) {
     }
   }
   return ids
+}
+
+/** The exact record ids in the given record files (`--input`). */
+export function loadInputIds(files) {
+  if (!files?.length) return null
+  const ids = new Set()
+  for (const file of files) {
+    for (const record of loadRecords(file)) ids.add(String(record.id))
+  }
+  return ids
+}
+
+/**
+ * Maps each script finding id (DC-nnn, OS-nnn) in the given outputs (`--findings`) to the
+ * targets it was reported for.
+ */
+export function loadFindingIndex(files) {
+  if (!files?.length) return null
+  const index = new Map()
+  for (const file of files) {
+    const doc = JSON.parse(fs.readFileSync(file, 'utf-8'))
+    if (!Array.isArray(doc?.findings)) {
+      throw new Error(`${file} has no findings array`)
+    }
+    for (const finding of doc.findings) {
+      if (!finding?.id) continue
+      if (!index.has(finding.id)) index.set(finding.id, new Set())
+      index.get(finding.id).add(String(finding.target ?? ''))
+    }
+  }
+  return index
+}
+
+/** Input record ids that a bare or mis-cased id probably meant. */
+function nearMisses(inputIds, value) {
+  const lower = value.toLowerCase()
+  return [...inputIds].filter(
+    (id) =>
+      id !== value &&
+      (id.toLowerCase() === lower || id.toLowerCase().endsWith(`:${lower}`))
+  )
 }
 
 export function checkReport(report, label, context = {}) {
@@ -171,7 +224,9 @@ export function checkReport(report, label, context = {}) {
     const name = String(source?.name ?? '').trim()
     const id = source?.id
     const url = String(source?.url ?? '').trim()
-    const kind = classifyIdentifier(id)
+    const value = String(id ?? '').trim()
+    const inputRecord = Boolean(context.inputIds?.has(value))
+    const kind = inputRecord ? 'input-record' : classifyIdentifier(id)
     if (!name) {
       add({
         target: where,
@@ -222,6 +277,35 @@ export function checkReport(report, label, context = {}) {
           'Mark it verified only if it was read in this run; otherwise unverified.'
       })
     }
+    const misses =
+      context.inputIds && !inputRecord && value
+        ? nearMisses(context.inputIds, value)
+        : []
+    if (misses.length > 0) {
+      add({
+        target: where,
+        field: 'sources.id',
+        severity: 'error',
+        category: 'citation',
+        observed: id,
+        expected: misses.join(' | '),
+        evidence: `Source "${name || '?'}" cites ${value}, which is not a record id in the input; the input has ${misses.join(', ')}.`,
+        recommendation: `Cite the exact record id: ${misses.join(' or ')}.`
+      })
+    }
+    if (kind === 'report-path') {
+      add({
+        target: where,
+        field: 'sources.id',
+        severity: 'error',
+        category: 'citation',
+        observed: id,
+        expected: 'a record id, repository path, script finding id or FDC id',
+        evidence: `Source "${name || '?'}" cites ${value}. Files under reports/ are run outputs, not sources.`,
+        recommendation:
+          'Cite the script finding ids (DC-nnn, OS-nnn) the finding relies on instead.'
+      })
+    }
     if (
       kind === 'repo-path' &&
       context.repoRoot &&
@@ -239,8 +323,16 @@ export function checkReport(report, label, context = {}) {
           'Cite the exact path of a file that exists, or remove the source.'
       })
     }
-    if (verification === 'verified') {
+    // A script finding id is judged by the cited-finding check below (or only warned about
+    // without --findings), and a reports/ path has its own error, so neither repeats here.
+    if (
+      verification === 'verified' &&
+      kind !== 'finding-id' &&
+      kind !== 'report-path' &&
+      misses.length === 0
+    ) {
       const local =
+        kind === 'input-record' ||
         (kind === 'repo-path' &&
           (!context.repoRoot || repoFileExists(context.repoRoot, id))) ||
         (kind === 'fdc' && context.storeIds?.has(String(id).toLowerCase()))
@@ -259,6 +351,61 @@ export function checkReport(report, label, context = {}) {
       }
     }
     return verification === 'verified'
+  }
+
+  const checkFindingIds = (finding, sources, where) => {
+    const cited = new Set(
+      String(finding?.evidence ?? '').match(FINDING_ID_IN_TEXT) ?? []
+    )
+    for (const source of sources) {
+      const value = String(source?.id ?? '').trim()
+      if (FINDING_ID.test(value)) cited.add(value)
+    }
+    if (cited.size === 0) return cited
+    const ids = [...cited].sort()
+    if (!context.findingIndex) {
+      add({
+        target: where,
+        field: 'findingIds',
+        severity: 'warning',
+        category: 'citation',
+        observed: ids.join(', '),
+        expected: null,
+        evidence: `Cites ${ids.join(', ')}, but no script outputs were given (--findings), so they can't be checked.`,
+        recommendation:
+          'Run the check with --findings for each script output the report used.'
+      })
+      return cited
+    }
+    const target = String(finding?.target ?? '').trim()
+    for (const id of ids) {
+      const targets = context.findingIndex.get(id)
+      if (!targets) {
+        add({
+          target: where,
+          field: 'findingIds',
+          severity: 'error',
+          category: 'citation',
+          observed: id,
+          expected: 'a finding id in the script outputs',
+          evidence: `Cites ${id}, which is not in the given script outputs.`,
+          recommendation:
+            'Cite only finding ids that the script outputs contain, or drop the reference.'
+        })
+      } else if (!targets.has(target)) {
+        add({
+          target: where,
+          field: 'findingIds',
+          severity: 'error',
+          category: 'citation',
+          observed: id,
+          expected: [...targets].join(' | '),
+          evidence: `Cites ${id}, which the script reported for ${[...targets].join(', ')}, not for ${target || 'this target'}.`,
+          recommendation: `Cite ${id} only from a finding about ${[...targets].join(' or ')}.`
+        })
+      }
+    }
+    return cited
   }
 
   report.findings.forEach((finding, index) => {
@@ -315,6 +462,21 @@ export function checkReport(report, label, context = {}) {
     const verified = sources
       .map((source) => checkSource(source, where))
       .some(Boolean)
+    const citedFindings = checkFindingIds(finding, sources, where)
+    if (sources.length === 0 && citedFindings.size === 0) {
+      add({
+        target: where,
+        field: 'sources',
+        severity: 'error',
+        category: 'citation',
+        observed: null,
+        expected: 'a source with an id or URL, or a cited script finding id',
+        evidence:
+          'The finding has no sources and cites no script finding, so nothing in it can be checked.',
+        recommendation:
+          'Cite the record, repository file, script finding or FDC record it rests on. Knowledge from memory goes in the evidence, marked "from memory", and caps the severity at info.'
+      })
+    }
     if (
       PROPOSES_VALUE.test(String(finding?.recommendation ?? '')) &&
       !verified
@@ -427,28 +589,54 @@ export function checkReports(inputs, context = {}) {
   }
 }
 
+const VALUED = new Set([
+  '--store',
+  '--input',
+  '--findings',
+  '--format',
+  '--out'
+])
+const USAGE =
+  'Usage: node skills/citation-check/scripts/check-citations.mjs <report> [<report> ...] [--store database/fdc] [--input <records>]... [--findings <script output>]... [--format json|text] [--out <file>] [--no-fail]'
+
 function main(argv) {
   const args = argv.slice(2)
-  const option = (name) => {
-    const index = args.indexOf(name)
-    return index >= 0 ? args[index + 1] : undefined
+  const values = new Map()
+  const files = []
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]
+    if (VALUED.has(arg)) {
+      const value = args[index + 1]
+      if (value === undefined || value.startsWith('--')) {
+        console.error(`${arg} needs a value.\n${USAGE}`)
+        return 2
+      }
+      values.set(arg, [...(values.get(arg) ?? []), value])
+      index += 1
+    } else if (!arg.startsWith('--')) {
+      files.push(arg)
+    }
   }
-  const valued = new Set(['--store', '--format', '--out'].map(option))
-  const files = args.filter((arg) => !arg.startsWith('--') && !valued.has(arg))
+  const option = (name) => values.get(name)?.at(-1)
   if (files.length === 0) {
-    console.error(
-      'Usage: node skills/citation-check/scripts/check-citations.mjs <report> [<report> ...] [--store database/fdc] [--format json|text] [--out <file>] [--no-fail]'
-    )
+    console.error(USAGE)
     return 2
   }
   let result
   try {
     const storeIds = loadStoreIds(option('--store'))
+    const inputIds = loadInputIds(values.get('--input'))
+    const findingIndex = loadFindingIndex(values.get('--findings'))
     const inputs = files.map((file) => ({
       label: path.basename(file),
       report: extractReport(fs.readFileSync(file, 'utf-8'))
     }))
-    result = checkReports(inputs, { storeIds, repoRoot: process.cwd() })
+    result = checkReports(inputs, {
+      storeIds,
+      inputIds,
+      findingIndex,
+      repoRoot: process.cwd()
+    })
   } catch (error) {
     console.error(`Cannot check: ${error.message}`)
     return 2

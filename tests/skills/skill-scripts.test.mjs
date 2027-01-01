@@ -20,6 +20,8 @@ import {
   checkReports,
   classifyIdentifier,
   extractReport,
+  loadFindingIndex,
+  loadInputIds,
   repoFileExists
 } from '../../skills/citation-check/scripts/check-citations.mjs'
 
@@ -678,6 +680,223 @@ test('citation-check CLI: exit 1 on errors, 0 with --no-fail', () => {
     assert.equal(run(SCRIPTS.citations, [file]).status, 1)
     assert.equal(run(SCRIPTS.citations, [file, '--no-fail']).status, 0)
   })
+})
+
+// citation-check 1.1.0: input records, script findings and checkable findings.
+const sourceDoc = {
+  meta: { source: 'unit test' },
+  ingredients: [
+    {
+      id: 'ing_example',
+      name: 'Example bean',
+      category: 'legume',
+      caloriesPer100g: 100
+    }
+  ]
+}
+const scriptOutput = {
+  agent: 'composition-checks',
+  findings: [
+    {
+      id: 'DC-001',
+      target: 'additional-ingredients:ing_example',
+      severity: 'warning'
+    },
+    {
+      id: 'OS-002',
+      target: 'additional-ingredients:ing_other',
+      severity: 'warning'
+    }
+  ]
+}
+const citing = (id, extra = {}) =>
+  finding(id, { target: 'additional-ingredients:ing_example', ...extra })
+const checkWith = (findings, context) =>
+  checkReports([{ label: 'r', report: { agent: 'x', findings } }], context)
+    .findings
+const loadedContext = () => ({
+  inputIds: withTempJson(sourceDoc, (file) => loadInputIds([file])),
+  findingIndex: withTempJson(scriptOutput, (file) => loadFindingIndex([file]))
+})
+
+test('citation-check: an exact input record id verifies, and a bare id fails with the exact id suggested', () => {
+  const found = checkWith(
+    [
+      citing('X-1', {
+        sources: [
+          {
+            name: 'database/sources/additional-ingredients.json',
+            id: 'additional-ingredients:ing_example',
+            verification: 'verified'
+          }
+        ]
+      }),
+      citing('X-2', {
+        sources: [
+          {
+            name: 'database/sources/additional-ingredients.json',
+            id: 'ing_example',
+            verification: 'verified'
+          }
+        ]
+      })
+    ],
+    loadedContext()
+  )
+  assert.ok(!found.some((f) => /X-1/.test(f.target)))
+  const miss = found.filter((f) => /X-2/.test(f.target))
+  assert.equal(miss.length, 1)
+  assert.equal(miss[0].field, 'sources.id')
+  assert.equal(miss[0].severity, 'error')
+  assert.match(miss[0].recommendation, /additional-ingredients:ing_example/)
+})
+
+test('citation-check: a script finding id must exist with the same target', () => {
+  const found = checkWith(
+    [
+      citing('X-1', {
+        evidence: 'Builds on DC-001.',
+        sources: [
+          { name: 'composition-checks', id: 'DC-001', verification: 'verified' }
+        ]
+      }),
+      citing('X-2', { evidence: 'Builds on OS-002.' }),
+      citing('X-3', {
+        sources: [
+          { name: 'composition-checks', id: 'DC-999', verification: 'verified' }
+        ]
+      })
+    ],
+    loadedContext()
+  )
+  assert.ok(!found.some((f) => /X-1/.test(f.target)))
+  assert.ok(
+    found.some(
+      (f) =>
+        /X-2/.test(f.target) &&
+        f.field === 'findingIds' &&
+        f.severity === 'error' &&
+        /ing_other/.test(f.evidence)
+    )
+  )
+  assert.ok(
+    found.some(
+      (f) =>
+        /X-3/.test(f.target) &&
+        f.field === 'findingIds' &&
+        f.severity === 'error' &&
+        /not in the given script outputs/.test(f.evidence)
+    )
+  )
+})
+
+test('citation-check: finding ids without --findings give a warning, not an error', () => {
+  const found = checkWith([
+    citing('X-1', {
+      evidence: 'Confirms DC-001.',
+      sources: [
+        { name: 'composition-checks', id: 'DC-001', verification: 'verified' }
+      ]
+    })
+  ])
+  assert.deepEqual(
+    found.map((f) => [f.field, f.severity]),
+    [['findingIds', 'warning']]
+  )
+})
+
+test('citation-check: a finding with empty sources and no finding id fails', () => {
+  const found = checkWith([
+    citing('X-1', { evidence: 'From memory: beans are fibrous.' }),
+    citing('X-2', { evidence: 'Confirms DC-001.' })
+  ])
+  assert.ok(
+    found.some(
+      (f) =>
+        /X-1/.test(f.target) && f.field === 'sources' && f.severity === 'error'
+    )
+  )
+  assert.ok(!found.some((f) => /X-2/.test(f.target) && f.field === 'sources'))
+})
+
+test('citation-check: an id-less source still fails, and reports/ paths are not sources', () => {
+  const found = checkWith(
+    [
+      citing('X-1', {
+        evidence: 'Confirms DC-001.',
+        sources: [{ name: 'A table, from memory', verification: 'unverified' }]
+      }),
+      citing('X-2', {
+        sources: [
+          {
+            name: 'checks',
+            id: 'reports/checks.json',
+            verification: 'verified'
+          }
+        ]
+      })
+    ],
+    loadedContext()
+  )
+  assert.ok(
+    found.some(
+      (f) =>
+        /X-1/.test(f.target) &&
+        f.field === 'sources.id' &&
+        /neither/.test(f.evidence)
+    )
+  )
+  const report = found.filter((f) => /X-2/.test(f.target))
+  assert.equal(report.length, 1)
+  assert.match(report[0].recommendation, /finding ids/)
+})
+
+test('citation-check CLI: --input and --findings are repeatable', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-cli-'))
+  try {
+    const write = (name, value) => {
+      const file = path.join(dir, name)
+      fs.writeFileSync(file, JSON.stringify(value))
+      return file
+    }
+    const input = write('source.json', sourceDoc)
+    const checks = write('checks.json', {
+      findings: [scriptOutput.findings[0]]
+    })
+    const outliers = write('outliers.json', {
+      findings: [scriptOutput.findings[1]]
+    })
+    const reportFile = write('report.json', {
+      agent: 'x',
+      findings: [
+        citing('X-1', {
+          evidence: 'Builds on DC-001.',
+          sources: [
+            {
+              name: 'source',
+              id: 'additional-ingredients:ing_example',
+              verification: 'verified'
+            }
+          ]
+        })
+      ]
+    })
+    const args = [
+      reportFile,
+      '--input',
+      input,
+      '--findings',
+      checks,
+      '--findings',
+      outliers
+    ]
+    const result = run(SCRIPTS.citations, [...args, '--format', 'json'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(JSON.parse(result.stdout).summary.verdict, 'pass')
+    assert.equal(run(SCRIPTS.citations, [reportFile, '--input']).status, 2)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 function loadRecordsFrom(records) {
