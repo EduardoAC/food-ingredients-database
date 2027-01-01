@@ -28,13 +28,17 @@ disguised as zero: the same rules make it usable as **training data**
 | [docs/context/ingredient-nutrients-mapping.md](docs/context/ingredient-nutrients-mapping.md) | mapping nutrients to app fields, scaling per 100 g, unit conversion    |
 | [docs/context/training-dataset-roadmap.md](docs/context/training-dataset-roadmap.md)         | adding data, sources, quality checks or exports for training           |
 | [docs/context/known-issues.md](docs/context/known-issues.md)                                 | before fixing a bug or building on top of an existing behaviour        |
+| [agents/AGENTS.md](agents/AGENTS.md)                                                         | reviewing data quality with the expert agents, or changing an agent    |
+| [skills/AGENTS.md](skills/AGENTS.md)                                                         | adding or changing a skill the agents use                              |
+| [third_party/PROVENANCE.md](third_party/PROVENANCE.md)                                       | looking at, or updating from, third-party skills and agents            |
 
 Each main folder also has its own `AGENTS.md` with what lives there, its rules and how to extend
 it. **Before changing files in a folder, read its `AGENTS.md`** (and the ones in the folders above
 it); some tools load them automatically, others don't:
 [src/](src/AGENTS.md), [src/sync/](src/sync/AGENTS.md), [src/providers/](src/providers/AGENTS.md),
 [src/local/](src/local/AGENTS.md), [src/cli/](src/cli/AGENTS.md), [src/bin/](src/bin/AGENTS.md),
-[database/](database/AGENTS.md), [scripts/](scripts/AGENTS.md), [tests/](tests/AGENTS.md).
+[database/](database/AGENTS.md), [scripts/](scripts/AGENTS.md), [tests/](tests/AGENTS.md),
+[agents/](agents/AGENTS.md), [skills/](skills/AGENTS.md), [evaluation/](evaluation/AGENTS.md).
 When you change how a folder works, update its file in the same commit. Keep the root file for
 what applies everywhere, and the folder files for local detail. Name new ones `AGENTS.md`, not
 after a specific tool.
@@ -53,16 +57,19 @@ npm run build                 # regenerates src/local/bundledShards.ts, then Rol
 npm run check:bundle          # bundle under 800 KB, and no API key in dist/
 npm run sync:foods -- --provider additional-ingredients --throttleMs 0   # re-import tracked source
 npm run validate:meal-coverage -- --meals <meals.json> --ingredients <ingredients.json>
+npm run verify:skills         # agents and skills match third_party/skills.lock.json (no drift)
+npm run test:skills           # tests for the skill scripts and the verifier (node:test, unittest)
+node skills/composition-checks/scripts/check-records.mjs database/fdc --no-fail   # data-quality checks
 ```
 
 A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. Don't rely on
 `API_KEY`: it's only a fallback, and an unrelated `API_KEY` in the shell wins over `.env`. Git hooks (Husky, installed by `npm install` through the `prepare` script):
 
-- **pre-commit**: lint-staged on staged files (prettier, eslint --fix, `vitest related`) and
-  `npm run typecheck`.
-- **pre-push**: the full CI set on the whole repo (`lint`, `typecheck`, `test`, `build`,
-  `check:bundle`), plus a check that `src/local/bundledShards.ts` matches `database/fdc`. Takes
-  about a minute. Don't skip it with `--no-verify` unless you'll fix CI right after.
+- **pre-commit**: lint-staged on staged files (prettier, eslint --fix, `vitest related`),
+  `npm run typecheck` and `npm run verify:skills`.
+- **pre-push**: the full CI set on the whole repo (`lint`, `verify:skills`, `test:skills`,
+  `typecheck`, `test`, `build`, `check:bundle`), plus a check that `src/local/bundledShards.ts`
+  matches `database/fdc`. Takes about a minute. Don't skip it with `--no-verify` unless you'll fix CI right after.
 
 ## Rules that are easy to get wrong
 
@@ -92,6 +99,20 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
   Commit (semantic-release derives the version and CHANGELOG).
 - Keep the package database-agnostic: new persistence goes behind `LocalDatabaseAdapter`,
   new sources behind `DataSourceAdapter` + a `FoodProvider` in the registry.
+
+## Agents and skills
+
+- The expert agents in `agents/` use **only** the skills under `./skills` that are recorded in
+  `third_party/skills.lock.json`. Global or user-level skills, plugins and MCP servers (for
+  example in `~/.claude/skills`, `~/.agents/skills` or `~/.cursor/plugins`) are not to be relied
+  on for work in this repo, and nothing here is installed into those locations.
+- Agents have no network access and never write to `database/fdc/`; data changes go through
+  `database/sources/`, the sync flow and the `qa-validator` gate.
+- Third-party skills and agents are never installed, vendored or subscribed to. They are
+  reviewed in quarantine and used for inspiration only; see `third_party/PROVENANCE.md` for
+  what was reviewed and how to review an update.
+- `npm run verify:skills` fails on any changed, unknown or unlocked skill or agent file. After a
+  reviewed change, run `python3 scripts/verify_skills.py --rehash` and review the lock diff.
 
 ## Testing approach
 
