@@ -257,8 +257,13 @@ test('the write guard hook appears only for agents with Edit or Write, with the 
       2,
       'exactly one hook command'
     )
+    assert.match(curator, /That hook runs only in a \*\*trusted\*\* folder/)
+    assert.match(
+      curator,
+      /In an untrusted folder .* use the default permission mode/
+    )
     const demo = outputs.get('.claude/agents/demo.md')
-    assert.doesNotMatch(demo, /hooks:|guard-writes|PreToolUse/)
+    assert.doesNotMatch(demo, /hooks:|guard-writes|PreToolUse|trusted/)
   } finally {
     cleanup(root)
   }

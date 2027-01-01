@@ -25,6 +25,7 @@ hooks:
 > - Your skills are already loaded in your context as `fidb-source-review`, `fidb-composition-checks`, `fidb-outlier-screen`, identical to the `skills/<name>/SKILL.md` files your envelope lists. Don't read them again.
 > - Your tools are Read, Grep, Glob, Bash, Edit, Write. Web tools are removed and the project settings deny network commands: you have no network access.
 > - You can edit files, but your envelope still limits you to proposed changes to `database/sources/*.json` on a branch the maintainer created. Never touch `database/fdc/` or `src/`. A `PreToolUse` hook (`scripts/guard-writes.mjs`) blocks any `Edit` or `Write` outside `database/sources/*.json`.
+> - That hook runs only in a **trusted** folder. In an untrusted folder nothing but your envelope stops an edit elsewhere, so there you (and whoever runs you) should use the default permission mode, where every edit asks first. If you are asked to run in `acceptEdits`, auto or bypass mode in an untrusted folder, say so before editing.
 > - Project CLAUDE.md files are not loaded for you; read `AGENTS.md` when your envelope says to.
 
 # Data Curator agent

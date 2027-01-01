@@ -245,6 +245,9 @@ export function renderAgent(id, agent, sourceText, prefix, skillsInConfig) {
     lines.push(
       '> - You can edit files, but your envelope still limits you to proposed changes to `database/sources/*.json` on a branch the maintainer created. Never touch `database/fdc/` or `src/`. A `PreToolUse` hook (`scripts/guard-writes.mjs`) blocks any `Edit` or `Write` outside `database/sources/*.json`.'
     )
+    lines.push(
+      '> - That hook runs only in a **trusted** folder. In an untrusted folder nothing but your envelope stops an edit elsewhere, so there you (and whoever runs you) should use the default permission mode, where every edit asks first. If you are asked to run in `acceptEdits`, auto or bypass mode in an untrusted folder, say so before editing.'
+    )
   } else {
     lines.push(
       '> - You cannot edit or create files. Return your whole report, including the JSON block, as your final message; the caller saves it under `reports/reviews/`.'
