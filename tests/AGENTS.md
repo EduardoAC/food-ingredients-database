@@ -18,8 +18,14 @@ Vitest, outside-in: start from a public function or CLI command and assert on wh
   generator (`claude-code-wrappers.test.mjs`, `node:test`).
 - `evaluation/`: the benchmark scorer (`score.test.mjs`, `node:test`), including the 84
   baseline and blanket reports scoring far below it.
-- Run `skills/` and `evaluation/` with `npm run test:skills`; vitest doesn't pick them up (its
-  include is `tests/**/*.test.ts`).
+- `workflows/` (`node:test`): the settings deny rules (`settings.test.mjs`), the data-curator
+  write guard (`guard-writes.test.mjs`), the router (`route-change.test.mjs`, fixture
+  `fixtures/workflows/carb-convention/`), the runner (`workflow.test.mjs`, in `mkdtemp`
+  copies, with the plan snapshots in `fixtures/workflows/plans/` and a real food-chemist
+  report in `fixtures/workflows/agent-reports/`, kept byte for byte and out of Prettier) and
+  the static check (`check-workflows.test.mjs`, one failing fixture per rule).
+- Run `skills/`, `evaluation/` and `workflows/` with `npm run test:skills`; vitest doesn't pick
+  them up (its include is `tests/**/*.test.ts`).
 - `scripts/`: the meal coverage validator. Fixtures in `fixtures/meal-coverage/` (see its README).
 
 ## Rules

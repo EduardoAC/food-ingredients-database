@@ -29,6 +29,7 @@ disguised as zero: the same rules make it usable as **training data**
 | [docs/context/training-dataset-roadmap.md](docs/context/training-dataset-roadmap.md)         | adding data, sources, quality checks or exports for training           |
 | [docs/context/known-issues.md](docs/context/known-issues.md)                                 | before fixing a bug or building on top of an existing behaviour        |
 | [agents/AGENTS.md](agents/AGENTS.md)                                                         | reviewing data quality with the expert agents, or changing an agent    |
+| [workflows/AGENTS.md](workflows/AGENTS.md)                                                   | running a data change through a workflow, or changing a workflow       |
 | [skills/AGENTS.md](skills/AGENTS.md)                                                         | adding or changing a skill the agents use                              |
 | [third_party/PROVENANCE.md](third_party/PROVENANCE.md)                                       | looking at, or updating from, third-party skills and agents            |
 | [integrations/claude-code/AGENTS.md](integrations/claude-code/AGENTS.md)                     | using the agents in Claude Code, or changing their models and tools    |
@@ -40,7 +41,7 @@ it); some tools load them automatically, others don't:
 [src/local/](src/local/AGENTS.md), [src/cli/](src/cli/AGENTS.md), [src/bin/](src/bin/AGENTS.md),
 [database/](database/AGENTS.md), [scripts/](scripts/AGENTS.md), [tests/](tests/AGENTS.md),
 [agents/](agents/AGENTS.md), [skills/](skills/AGENTS.md), [evaluation/](evaluation/AGENTS.md),
-[integrations/claude-code/](integrations/claude-code/AGENTS.md).
+[workflows/](workflows/AGENTS.md), [integrations/claude-code/](integrations/claude-code/AGENTS.md).
 When you change how a folder works, update its file in the same commit. Keep the root file for
 what applies everywhere, and the folder files for local detail. Name new ones `AGENTS.md`, not
 after a specific tool.
@@ -63,6 +64,9 @@ npm run verify:skills         # agents and skills match third_party/skills.lock.
 npm run test:skills           # tests for the skill scripts and the verifier (node:test, unittest)
 npm run build:claude          # regenerate the Claude Code wrappers in .claude/agents and .claude/skills
 npm run check:claude          # fail if the Claude Code wrappers drift from their sources
+npm run check:workflows       # static check of workflows/workflows.json (agents, skills, inputs, outputs)
+node scripts/route-change.mjs --changes <name-status.txt> --before <dir>   # which workflow, which flags
+node scripts/workflow.mjs plan data-change --flags <flags.json>            # steps, briefs, commands
 node skills/composition-checks/scripts/check-records.mjs database/fdc --no-fail   # data-quality checks
 ```
 
@@ -70,9 +74,10 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
 `API_KEY`: it's only a fallback, and an unrelated `API_KEY` in the shell wins over `.env`. Git hooks (Husky, installed by `npm install` through the `prepare` script):
 
 - **pre-commit**: lint-staged on staged files (prettier, eslint --fix, `vitest related`),
-  `npm run typecheck`, `npm run verify:skills` and `npm run check:claude`.
+  `npm run typecheck`, `npm run verify:skills`, `npm run check:claude` and
+  `npm run check:workflows`.
 - **pre-push**: the full CI set on the whole repo (`lint`, `verify:skills`, `check:claude`,
-  `test:skills`, `typecheck`, `test`, `build`, `check:bundle`), plus a check that `src/local/bundledShards.ts`
+  `check:workflows`, `test:skills`, `typecheck`, `test`, `build`, `check:bundle`), plus a check that `src/local/bundledShards.ts`
   matches `database/fdc`. Takes about a minute. Don't skip it with `--no-verify` unless you'll fix CI right after.
 
 ## Rules that are easy to get wrong
@@ -120,6 +125,19 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
 - The Claude Code wrappers in `.claude/agents/` and `.claude/skills/fidb-*` are generated from
   `agents/`, `skills/` and `integrations/claude-code/config.json`: edit the sources and run
   `npm run build:claude`, never edit the wrappers.
+- A change to `database/sources/*.json` goes through the `data-change` workflow
+  ([workflows/AGENTS.md](workflows/AGENTS.md)): `scripts/route-change.mjs` picks the workflow
+  and its flags, `scripts/workflow.mjs` plans the run, runs the skill scripts, checks every
+  agent report (contract, citations, agent and version, input hashes) and decides the gates.
+  Runs live in `reports/runs/` (gitignored); the sync stays a maintainer step. The workflow
+  code (those scripts, `check-workflows.mjs`, `guard-writes.mjs` and `workflows/`) is locked
+  in the `workflowCode` section of the lock, so `verify:skills` fails until a change is
+  reviewed and rehashed.
+- Agents can't read `evaluation/` or `reports/benchmark/` (settings deny rules); the benchmark
+  is a maintainer step ([evaluation/AGENTS.md](evaluation/AGENTS.md)). `.claude/settings.json`
+  is security policy and is changed by hand only. data-curator's edits are limited to
+  `database/sources/*.json` by a generated `PreToolUse` hook, which runs only in a trusted
+  folder.
 
 ## Testing approach
 
