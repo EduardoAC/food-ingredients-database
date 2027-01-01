@@ -24,6 +24,10 @@ follow them by hand, and the scripts below do the bookkeeping.
 - **The runner records facts.** Input hashes, script outputs and their hashes are recorded by
   `workflow.mjs` in `reports/runs/<id>/run.json`, never taken from an agent report.
 - **No network, no production writes.** The sync into `database/fdc/` is a maintainer step.
+- **Verified values come from the reference store.** `reference/fdc/` is a local, gitignored
+  FDC store (SR Legacy and Foundation) that only the maintainer syncs; nothing bundles or
+  commits it, and no agent writes it. It is the only source besides a run's own inputs that
+  counts as verified (see "Reference store" below).
 - **Agents never see benchmark material.** No step may take an input under `evaluation/` or
   `reports/benchmark/`.
 
@@ -117,6 +121,28 @@ From the repository root, on the branch with the change:
 
 In Claude Code, run in the default permission mode, so the permission prompts hold the agents
 to their envelopes (`integrations/claude-code/AGENTS.md`).
+
+## Reference store
+
+The maintainer syncs it with the existing CLI (needs `FDC_API_KEY` and network; about 14k
+foods at the default throttle):
+
+```bash
+npm run sync:foods -- --provider fdc --dataTypes "SR Legacy,Foundation" --dataDir reference/fdc
+```
+
+- `node scripts/workflow.mjs reference-status` (`--format json` for the JSON) prints the
+  record count, the `sync-state.json` date, the hashes and, per data type, how many records
+  lack each core-8 value. The sync fetches the abridged nutrient list, so a core value can be
+  missing; missing is `null`, and a `null` can't back a proposed value.
+- `start` records the store's fingerprint in `run.json` (`reference`: SHA-256 of
+  `index.json`, of `sync-state.json` and of the shards, and the record count), or
+  `present: false` when there is no store. `check` and `gates` fail if it changed since
+  `start`, so a store refreshed mid-run means a new run.
+- `check` passes the store's ids to citation-check: a `fdc:<id>` marked verified passes only
+  if the store holds it. Each check records the cited `fdc:` ids, and whether the store holds
+  them, in `run.json` (`check.fdcCited`).
+- `reference/` and `reference/fdc/` must be real folders, not links.
 
 ## Adding or changing a workflow
 

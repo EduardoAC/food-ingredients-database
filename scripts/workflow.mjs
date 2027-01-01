@@ -13,9 +13,15 @@
  *   node scripts/workflow.mjs status <run>
  *   node scripts/workflow.mjs confirm <run> <step> --by <name>
  *   node scripts/workflow.mjs finish <run>
+ *   node scripts/workflow.mjs reference-status [--format text|json]
  *
  * <run> is a run id, or a path whose real path is a folder directly under reports/runs/
  * holding run.json. Anything else exits 2 before anything is read or written (N6).
+ *
+ * The reference store (0.5 R11) is reference/fdc/, gitignored and synced by the maintainer. It
+ * is only read: reference-status reports it, start records its fingerprint in run.json, check
+ * passes its ids to citation-check (a verified fdc:<id> counts only if the store holds it) and
+ * fails, like gates, if the fingerprint changed since start.
  *
  * It writes only reports/runs/ACTIVE and files inside reports/runs/<id>/ (run.json,
  * gates.json, and the script outputs through the skill scripts' --out). Every path it writes
@@ -32,6 +38,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
   checkReport,
+  classifyIdentifier,
   extractReport,
   loadFindingIndex,
   loadInputIds
@@ -435,6 +442,190 @@ export function agentCardVersion(root, agent) {
   return match ? match[1] : null
 }
 
+// -------------------------------------------------------------------- reference store
+
+/** The local FDC reference store (0.5 D13, R11): synced by the maintainer, gitignored. */
+export const REFERENCE_DIR = 'reference/fdc'
+export const REFERENCE_PROVIDER = 'fdc'
+/** The core 8: tracked-source field, FDC nutrient number and the unit the source file uses. */
+export const CORE_NUTRIENTS = [
+  { field: 'caloriesPer100g', nutrient: '208', unit: 'kcal' },
+  { field: 'proteinPer100g', nutrient: '203', unit: 'g' },
+  { field: 'carbsPer100g', nutrient: '205', unit: 'g' },
+  { field: 'fatPer100g', nutrient: '204', unit: 'g' },
+  { field: 'fiberPer100g', nutrient: '291', unit: 'g' },
+  { field: 'sugarPer100g', nutrient: '269', unit: 'g' },
+  { field: 'saturatedFatPer100g', nutrient: '606', unit: 'g' },
+  { field: 'sodiumPer100g', nutrient: '307', unit: 'mg' }
+]
+const SHARD_NAME = /^\d{4}\.json$/
+
+/**
+ * Reads the reference store under `root`. Returns null when it is absent (no
+ * reference/fdc/index.json). A linked reference/ or reference/fdc, a shard name that isn't
+ * `NNNN.json` or an unreadable file is bad input: the store is never trusted half-read.
+ */
+export function loadReferenceStore(root) {
+  const realRoot = fs.realpathSync(root)
+  let current = realRoot
+  for (const part of REFERENCE_DIR.split('/')) {
+    current = path.join(current, part)
+    const stat = lstatOrNull(current)
+    if (!stat) return null
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
+      throw new WorkflowError(
+        `${REFERENCE_DIR} must be a real folder, not a link.`,
+        2
+      )
+    }
+  }
+  const dir = current
+  const indexFile = path.join(dir, 'index.json')
+  if (!lstatOrNull(indexFile)) return null
+  const readJson = (file) => {
+    try {
+      return JSON.parse(fs.readFileSync(file, 'utf-8'))
+    } catch (error) {
+      throw new WorkflowError(
+        `Cannot read ${path.relative(realRoot, file)}: ${error.message}`,
+        2
+      )
+    }
+  }
+  const index = readJson(indexFile)
+  if (!Array.isArray(index?.shards)) {
+    throw new WorkflowError(
+      `${REFERENCE_DIR}/index.json has no shards list.`,
+      2
+    )
+  }
+  const syncStateFile = path.join(dir, 'sync-state.json')
+  const syncState = lstatOrNull(syncStateFile) ? readJson(syncStateFile) : null
+  const records = new Map()
+  const shardHash = crypto.createHash('sha256')
+  for (const entry of index.shards) {
+    if (typeof entry?.shard !== 'string' || !SHARD_NAME.test(entry.shard)) {
+      throw new WorkflowError(
+        `${REFERENCE_DIR}/index.json lists a shard that isn't NNNN.json.`,
+        2
+      )
+    }
+    const shardFile = path.join(dir, 'shards', entry.shard)
+    const bytes = (() => {
+      try {
+        return fs.readFileSync(shardFile)
+      } catch (error) {
+        throw new WorkflowError(
+          `Cannot read ${REFERENCE_DIR}/shards/${entry.shard}: ${error.message}`,
+          2
+        )
+      }
+    })()
+    shardHash.update(`${entry.shard}\0`).update(bytes)
+    let foods
+    try {
+      foods = JSON.parse(bytes.toString('utf-8'))
+    } catch (error) {
+      throw new WorkflowError(
+        `Cannot read ${REFERENCE_DIR}/shards/${entry.shard}: ${error.message}`,
+        2
+      )
+    }
+    if (!Array.isArray(foods)) {
+      throw new WorkflowError(
+        `${REFERENCE_DIR}/shards/${entry.shard} is not a list of records.`,
+        2
+      )
+    }
+    for (const food of foods) {
+      if (typeof food?.id === 'string') records.set(food.id.toLowerCase(), food)
+    }
+  }
+  return {
+    dir: REFERENCE_DIR,
+    index,
+    syncState,
+    records,
+    fingerprint: {
+      dir: REFERENCE_DIR,
+      present: true,
+      indexSha256: sha256File(indexFile),
+      syncStateSha256: syncState === null ? null : sha256File(syncStateFile),
+      shardsSha256: shardHash.digest('hex'),
+      records: records.size,
+      syncedAt: syncState?.[REFERENCE_PROVIDER]?.lastSyncedAt ?? null
+    }
+  }
+}
+
+/** The fingerprint `start` records and `check` and `gates` compare (R11). */
+export function referenceFingerprint(root) {
+  const store = loadReferenceStore(root)
+  return store ? store.fingerprint : { dir: REFERENCE_DIR, present: false }
+}
+
+const FINGERPRINT_KEYS = [
+  'present',
+  'indexSha256',
+  'syncStateSha256',
+  'shardsSha256',
+  'records'
+]
+
+/** What differs between the recorded fingerprint and the store now; [] when unchanged. */
+export function referenceChanges(recorded, current) {
+  if (!recorded || typeof recorded !== 'object')
+    return ['no fingerprint recorded']
+  return FINGERPRINT_KEYS.filter((key) => recorded[key] !== current[key])
+}
+
+/** The amount of `nutrient` in a store record: a number, null (listed, unknown) or undefined. */
+export function storeAmount(record, nutrient) {
+  const entry = (record?.foodNutrients ?? []).find(
+    (item) => String(item?.number) === String(nutrient)
+  )
+  if (!entry) return undefined
+  return typeof entry.amount === 'number' ? entry.amount : null
+}
+
+/** reference-status (R11): count, sync date and the core-8 values missing per data type. */
+export function referenceStatus(root) {
+  const store = loadReferenceStore(root)
+  if (!store) {
+    throw new WorkflowError(
+      `There is no reference store at ${REFERENCE_DIR}/. The maintainer syncs it: npm run sync:foods -- --provider fdc --dataTypes "SR Legacy,Foundation" --dataDir ${REFERENCE_DIR}`,
+      1
+    )
+  }
+  const byType = {}
+  for (const record of store.records.values()) {
+    const type =
+      typeof record.dataType === 'string' ? record.dataType : '(none)'
+    const entry = (byType[type] ??= {
+      records: 0,
+      missing: Object.fromEntries(
+        CORE_NUTRIENTS.map(({ nutrient }) => [nutrient, 0])
+      )
+    })
+    entry.records += 1
+    for (const { nutrient } of CORE_NUTRIENTS) {
+      if (typeof storeAmount(record, nutrient) !== 'number')
+        entry.missing[nutrient] += 1
+    }
+  }
+  return {
+    ...store.fingerprint,
+    core: CORE_NUTRIENTS.map(({ field, nutrient, unit }) => ({
+      field,
+      nutrient,
+      unit
+    })),
+    dataTypes: Object.fromEntries(
+      Object.entries(byType).sort(([a], [b]) => a.localeCompare(b))
+    )
+  }
+}
+
 function utcStamp(date = new Date()) {
   return date
     .toISOString()
@@ -493,6 +684,7 @@ export function start(root, workflowId, base, flagsFile, now = new Date()) {
     flags,
     startedAt: now.toISOString(),
     inputs,
+    reference: referenceFingerprint(root),
     steps: resolved.steps
   }
   fs.mkdirSync(dir)
@@ -554,6 +746,24 @@ function scriptStepOutputs(run) {
     .flatMap((step) => Object.keys(step.outputHashes ?? {}))
 }
 
+/** Every fdc:<id> a report cites in its findings' sources, and whether the store holds it. */
+export function citedFdcIds(report, storeIds) {
+  const ids = new Set()
+  for (const finding of Array.isArray(report?.findings)
+    ? report.findings
+    : []) {
+    for (const source of Array.isArray(finding?.sources)
+      ? finding.sources
+      : []) {
+      if (classifyIdentifier(source?.id) === 'fdc')
+        ids.add(String(source.id).trim().toLowerCase())
+    }
+  }
+  return [...ids]
+    .sort()
+    .map((id) => ({ id, inStore: Boolean(storeIds?.has(id)) }))
+}
+
 /** R5: validates one agent report for one step and records the result in run.json. */
 export function check(root, runArg, stepId, reportFile) {
   const location = resolveRun(root, runArg)
@@ -606,8 +816,19 @@ export function check(root, runArg, stepId, reportFile) {
       )
     }
   }
+  const store = loadReferenceStore(root)
+  const referenceChanged = referenceChanges(
+    run.reference,
+    store ? store.fingerprint : { dir: REFERENCE_DIR, present: false }
+  )
+  if (referenceChanged.length) {
+    problems.push(
+      `reference store changed since start: rerun (${referenceChanged.join(', ')})`
+    )
+  }
 
   let report = null
+  let fdcCited = []
   let citation = { errors: 0, warnings: 0, findings: [] }
   try {
     report = extractReport(fs.readFileSync(realReport, 'utf-8'))
@@ -632,9 +853,13 @@ export function check(root, runArg, stepId, reportFile) {
     const findingFiles = scriptStepOutputs(run).map((file) =>
       path.join(root, file)
     )
+    const storeIds = store ? new Set(store.records.keys()) : null
+    fdcCited = citedFdcIds(report, storeIds)
     const findings = checkReport(report, step.id, {
       inputIds: loadInputIds(repoInputs.map((file) => path.join(root, file))),
       findingIndex: findingFiles.length ? loadFindingIndex(findingFiles) : null,
+      // A verified fdc:<id> counts as local only if the reference store holds it (R11).
+      storeIds,
       repoRoot: root
     })
     citation = {
@@ -661,6 +886,7 @@ export function check(root, runArg, stepId, reportFile) {
     passed,
     problems,
     citation,
+    fdcCited,
     report: {
       path: path.relative(realRoot, realReport),
       sha256: sha256File(realReport)
@@ -684,6 +910,15 @@ export function gates(root, runArg) {
   if (changed.length) {
     blocking.push(
       `inputs changed since start: rerun (${changed.map(([file]) => file).join(', ')})`
+    )
+  }
+  const referenceChanged = referenceChanges(
+    run.reference,
+    referenceFingerprint(root)
+  )
+  if (referenceChanged.length) {
+    blocking.push(
+      `reference store changed during the run (${referenceChanged.join(', ')})`
     )
   }
   let gateStep = null
@@ -822,7 +1057,8 @@ const USAGE = `Usage:
   node scripts/workflow.mjs gates <run>
   node scripts/workflow.mjs status <run>
   node scripts/workflow.mjs confirm <run> <step> --by <name>
-  node scripts/workflow.mjs finish <run>`
+  node scripts/workflow.mjs finish <run>
+  node scripts/workflow.mjs reference-status [--format text|json]`
 
 function parseArgs(args, valued) {
   const positional = []
@@ -851,6 +1087,25 @@ function formatStatus(run) {
     )
   }
   return lines.map((line) => line.trimEnd()).join('\n')
+}
+
+function formatReferenceStatus(result) {
+  const lines = [
+    `${result.dir}: ${result.records} records, synced ${result.syncedAt ?? 'unknown (no sync-state.json entry)'}`,
+    `  index.json ${result.indexSha256.slice(0, 12)}, sync-state.json ${result.syncStateSha256?.slice(0, 12) ?? 'absent'}, shards ${result.shardsSha256.slice(0, 12)}`
+  ]
+  for (const [type, entry] of Object.entries(result.dataTypes)) {
+    const missing = result.core
+      .filter(({ nutrient }) => entry.missing[nutrient] > 0)
+      .map(
+        ({ field, nutrient }) =>
+          `${nutrient} ${field} (${entry.missing[nutrient]})`
+      )
+    lines.push(
+      `  ${type}: ${entry.records} records; core-8 missing: ${missing.length ? missing.join(', ') : 'none'}`
+    )
+  }
+  return lines.join('\n')
 }
 
 export function main(argv, root = process.cwd()) {
@@ -941,6 +1196,19 @@ export function main(argv, root = process.cwd()) {
         const { run, removed } = finish(root, positional[0])
         console.log(
           `${run.runId}: finished${removed ? ', ACTIVE removed' : ''}`
+        )
+        return 0
+      }
+      case 'reference-status': {
+        const { positional, options } = parseArgs(rest, ['--format'])
+        need(positional, 0)
+        const format = options['--format'] ?? 'text'
+        if (!['text', 'json'].includes(format)) throw new WorkflowError(USAGE)
+        const result = referenceStatus(root)
+        console.log(
+          format === 'json'
+            ? JSON.stringify(result, null, 2)
+            : formatReferenceStatus(result)
         )
         return 0
       }

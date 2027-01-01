@@ -268,8 +268,8 @@
     "scripts/check-workflows.mjs": "cd8ca162a2dff58d2e2813cff71e716e09890fbe4f240b08bb20bd938bf1f116",
     "scripts/guard-writes.mjs": "6cecd2d3600034a5beeedcd7a10f9a15ea7893ddd98b5c123516f08dc92ad260",
     "scripts/route-change.mjs": "014330c36aa4cc36beedddb9df34408685c4e9f1e27abde1f2453604a8f57d60",
-    "scripts/workflow.mjs": "966816b269789a5e4d2b80ae9c3b94f89edb34b4c6f4400f1df9ae55f552a4ea",
-    "workflows/AGENTS.md": "1853a3a8d686ad2601d2dbf4fc37654dbc69b175d03fe869622101b013675b81",
+    "scripts/workflow.mjs": "0a321173a7e08e913686cd7c43f1d81718d3e6f4755f35a561fe822d059eff72",
+    "workflows/AGENTS.md": "854e3f3f034d4b180c69dd8ed58806368f0591fe68b2e53343b34f18ebaab606",
     "workflows/workflows.json": "965cabca34505aba00e62f800b0ec794bd615ec79671e674a380ed8df808a8e9"
   }
 }

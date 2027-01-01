@@ -17,6 +17,7 @@ export default defineConfig([
       'CHANGELOG.md',
       'dist/',
       'coverage/',
+      'reference/',
       'src/api/**'
     ]
   },
