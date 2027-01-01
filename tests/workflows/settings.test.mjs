@@ -1,6 +1,6 @@
 // Checks the committed Claude Code permission rules (R8, R10): benchmark material and the
 // settings file are denied, the older protections are still there, and no allow rule opens
-// a way to the benchmark.
+// a way to the benchmark. Also checks the settings write guard (0.5 D12, AC 10).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -131,4 +131,21 @@ test('the rule matcher itself catches broad rules', () => {
       'node evaluation/benchmark/score.mjs x'
     )
   )
+})
+
+test('AC 10: the settings guard (0.5 D12) is present and exact, and the only hook', () => {
+  assert.deepEqual(settings.hooks, {
+    PreToolUse: [
+      {
+        matcher: 'Edit|Write',
+        hooks: [
+          {
+            type: 'command',
+            command:
+              'node "$CLAUDE_PROJECT_DIR/scripts/guard-writes.mjs" || exit 2'
+          }
+        ]
+      }
+    ]
+  })
 })

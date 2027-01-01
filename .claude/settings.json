@@ -45,5 +45,18 @@
       "Bash(npm run test:skills)",
       "Bash(npm run validate:meal-coverage *)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/guard-writes.mjs\" || exit 2"
+          }
+        ]
+      }
+    ]
   }
 }
