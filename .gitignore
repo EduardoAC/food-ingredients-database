@@ -3,3 +3,5 @@ dist
 .env
 .context/
 coverage
+reports/
+__pycache__/
