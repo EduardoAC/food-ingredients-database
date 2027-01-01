@@ -751,6 +751,61 @@ test('citation-check: an exact input record id verifies, and a bare id fails wit
   assert.match(miss[0].recommendation, /additional-ingredients:ing_example/)
 })
 
+test('citation-check: a proposed value resting only on its own target record is a warning', () => {
+  const own = {
+    name: 'database/sources/additional-ingredients.json',
+    id: 'additional-ingredients:ing_example',
+    verification: 'verified'
+  }
+  const proposal = {
+    severity: 'warning',
+    recommendation: 'Set protein (203) to 9.1 g',
+    evidence: 'From memory: cooked beans hold about 9 g protein per 100 g.'
+  }
+  const found = checkWith(
+    [
+      // Memory value plus its own record: warning, not a pass.
+      citing('X-1', { ...proposal, sources: [own] }),
+      // Another verified source: passes.
+      citing('X-2', {
+        ...proposal,
+        sources: [
+          own,
+          {
+            name: 'database/fdc/index.json',
+            id: 'database/fdc/index.json',
+            verification: 'verified'
+          }
+        ]
+      }),
+      // No verified source: still an error.
+      citing('X-3', {
+        ...proposal,
+        sources: [{ ...own, verification: 'unverified' }]
+      })
+    ],
+    { ...loadedContext(), repoRoot: ROOT }
+  )
+  const of = (id) => found.filter((f) => new RegExp(`\\b${id}$`).test(f.target))
+  const self = of('X-1')
+  assert.equal(self.length, 1, JSON.stringify(self))
+  assert.equal(self[0].severity, 'warning')
+  assert.equal(self[0].category, 'self_sourced_value')
+  assert.match(
+    self[0].evidence,
+    /^value derived from the record itself: confirm at source/
+  )
+  assert.deepEqual(of('X-2'), [])
+  const none = of('X-3')
+  assert.ok(
+    none.some(
+      (f) => f.category === 'unsourced_value' && f.severity === 'error'
+    ),
+    JSON.stringify(none)
+  )
+  assert.ok(!none.some((f) => f.category === 'self_sourced_value'))
+})
+
 test('citation-check: a script finding id must exist with the same target', () => {
   const found = checkWith(
     [

@@ -169,7 +169,7 @@
         "pangenome-food"
       ],
       "license": "Apache-2.0",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "reviewed": "2027-01-01",
       "network": "none",
       "dependencies": [],
@@ -178,8 +178,8 @@
       ],
       "runtime": "node>=18",
       "files": {
-        "SKILL.md": "279460c93cd7b7bf3a184ce3f80991530afd1c2f6593c3b71f0dafe9a842fd84",
-        "scripts/check-citations.mjs": "124276f921fd8dcd78b1262f66647e07bb436ab5e2b3a83a77201d8ebc7166d9"
+        "SKILL.md": "9b85ce6449cbc18301a3e6d4c0915101c9c3e50d423934b06c7eea2322d4f0e3",
+        "scripts/check-citations.mjs": "7b730de3b8568caadd0cb8d6679736ae0835e04a2f38379e088d8953eb4dcbe9"
       }
     },
     "evidence-grading": {

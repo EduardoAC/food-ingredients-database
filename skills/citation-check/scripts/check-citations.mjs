@@ -14,7 +14,8 @@
  *     same target
  *   - every finding has something checkable: a source with an id or URL, or a cited
  *     script finding id
- *   - a finding that proposes a new value carries at least one verified source
+ *   - a finding that proposes a new value carries at least one verified source other than
+ *     its own target record (a value resting only on the record it corrects is a warning)
  *   - evidence statements carry citations
  *   - the report itself is well formed (ids, targets, severities)
  *
@@ -37,7 +38,7 @@ import {
   writeOut
 } from '../../composition-checks/scripts/check-records.mjs'
 
-export const TOOL_VERSION = '1.2.0'
+export const TOOL_VERSION = '1.2.1'
 
 const DOI = /^10\.\d{4,9}\/\S+$/i
 const PMID = /^\d{1,9}$/
@@ -464,9 +465,19 @@ export function checkReport(report, label, context = {}) {
       })
     }
     const sources = Array.isArray(finding?.sources) ? finding.sources : []
-    const verified = sources
-      .map((source) => checkSource(source, where))
-      .some(Boolean)
+    const target = String(finding?.target ?? '').trim()
+    const verifiedSources = sources.filter((source) =>
+      checkSource(source, where)
+    )
+    const verified = verifiedSources.length > 0
+    // The record a finding corrects can't justify its own new value: the number came from
+    // somewhere else (often memory), and the record only shows the old one.
+    const onlySelf =
+      verified &&
+      Boolean(target) &&
+      verifiedSources.every(
+        (source) => String(source?.id ?? '').trim() === target
+      )
     const citedFindings = checkFindingIds(finding, sources, where)
     if (sources.length === 0 && citedFindings.size === 0) {
       add({
@@ -497,6 +508,22 @@ export function checkReport(report, label, context = {}) {
           'The recommendation proposes a concrete value but no source for it was verified in this run. Values from memory must not enter the database.',
         recommendation:
           'Remove the number and say which source to look it up in, or verify the source and cite it.'
+      })
+    } else if (
+      PROPOSES_VALUE.test(String(finding?.recommendation ?? '')) &&
+      onlySelf
+    ) {
+      add({
+        target: where,
+        field: 'recommendation',
+        severity: 'warning',
+        category: 'self_sourced_value',
+        observed: String(finding.recommendation).slice(0, 160),
+        expected: 'a verified source other than the target record',
+        evidence:
+          'value derived from the record itself: confirm at source. The only verified source for the proposed value is the record the finding corrects, which shows the old value, not the new one.',
+        recommendation:
+          'Confirm the value at its source and cite that source, or remove the number and say where to look it up.'
       })
     }
   })

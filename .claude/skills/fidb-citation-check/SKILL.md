@@ -77,6 +77,9 @@ it goes in `evidence`, marked "from memory", never sets a value and caps the fin
 - Cited repository paths must exist.
 - A recommendation that proposes a concrete value ("replace with 7.9 g") has at least one
   verified source. Otherwise it is an error: remove the number and name where to look it up.
+  If its only verified source is the finding's own target record, it is a warning ("value
+  derived from the record itself: confirm at source"): the record shows the old value, so it
+  can't justify the new one.
 - Evidence statements have at least one citation, and their citations aren't marked
   verified (no run has web access).
 - Finding ids are unique; every finding has a target and a valid severity.
