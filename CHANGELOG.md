@@ -1,3 +1,20 @@
+# [2.0.0](https://github.com/EduardoAC/food-ingredients-database/compare/v1.2.0...v2.0.0) (2027-01-01)
+
+- feat!: safe base for the ingredient database (packaging, null amounts, namespaced ids, validation) ([#9](https://github.com/EduardoAC/food-ingredients-database/issues/9)) ([fb9ca4b](https://github.com/EduardoAC/food-ingredients-database/commit/fb9ca4b81b6d5b4d8420b356186cc8a6c3fe77b0)), closes [#2](https://github.com/EduardoAC/food-ingredients-database/issues/2) [#3](https://github.com/EduardoAC/food-ingredients-database/issues/3) [#5](https://github.com/EduardoAC/food-ingredients-database/issues/5) [#6](https://github.com/EduardoAC/food-ingredients-database/issues/6) [#7](https://github.com/EduardoAC/food-ingredients-database/issues/7) [#10](https://github.com/EduardoAC/food-ingredients-database/issues/10) [#11](https://github.com/EduardoAC/food-ingredients-database/issues/11) [#21](https://github.com/EduardoAC/food-ingredients-database/issues/21)
+
+### BREAKING CHANGES
+
+- Tracked-source food ids are now namespaced as
+  `additional-ingredients:<id>` (e.g. `additional-ingredients:ing_apple`
+  instead of `ing_apple`). findFoodById still resolves bare ids and old
+  stores migrate on read, but code comparing `food.id` to bare ids must use
+  `toAdditionalIngredientFoodId()`.
+- Nutrient amounts are typed `number | null`
+  (`NutrientRecord.value`, `StoredNutrient.amount`); `null` means unknown.
+  Code doing arithmetic on amounts must handle null.
+- The Orval MSW/faker mock factories from
+  `src/api/fdc/fdc.msw.ts` are no longer exported from the package.
+
 # [1.2.0](https://github.com/EduardoAC/food-ingredients-database/compare/v1.1.0...v1.2.0) (2026-12-31)
 
 ### Bug Fixes
