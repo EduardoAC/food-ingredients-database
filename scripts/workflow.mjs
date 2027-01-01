@@ -14,6 +14,7 @@
  *   node scripts/workflow.mjs confirm <run> <step> --by <name>
  *   node scripts/workflow.mjs finish <run>
  *   node scripts/workflow.mjs reference-status [--format text|json]
+ *   node scripts/workflow.mjs hook   (the completion hook: SubagentStop payload on stdin)
  *
  * <run> is a run id, or a path whose real path is a folder directly under reports/runs/
  * holding run.json. Anything else exits 2 before anything is read or written (N6).
@@ -30,6 +31,10 @@
  * runs the value check (R12): each proposal against its reference record, the draft's diff
  * against the proposals, and one reference record per food. The draft's after hash then
  * becomes the input baseline.
+ *
+ * `hook` (0.5 R7, D11) is generated as a frontmatter Stop hook of the agents, which Claude
+ * Code runs as SubagentStop. In record mode it saves the agent's last message to its step's
+ * report path, runs the same check and always exits 0. It reads no transcript.
  *
  * It writes only reports/runs/ACTIVE and files inside reports/runs/<id>/ (run.json,
  * gates.json, and the script outputs through the skill scripts' --out). Every path it writes
@@ -1667,6 +1672,197 @@ export function check(root, runArg, stepId, reportFile) {
   return { step, passed }
 }
 
+// ----------------------------------------------------------------- completion hook (R7)
+
+/** The agents whose stops the hook looks at: the ones the workflows run. */
+export const HOOK_AGENTS = new Set([
+  'data-curator',
+  'food-chemist',
+  'nutrition-scientist',
+  'dietitian',
+  'formulation-scientist',
+  'qa-validator'
+])
+export const FINDING_ID = /^(DC|OS|FC|NS|DT|FS|QA|CU)-\d{3}$/
+const MAX_REASON = 600
+
+/**
+ * The reason a blocking hook would give (block mode is increment 3): fixed templates, the
+ * step id from run.json and finding ids that match FINDING_ID. Nothing from the report text.
+ */
+export function hookReason(stepId, problems, citation) {
+  const ids = [
+    ...new Set(
+      (citation?.findings ?? [])
+        .map((finding) => String(finding?.evidence ?? ''))
+        .flatMap((text) => text.match(/\b[A-Z]{2}-\d{3}\b/g) ?? [])
+        .filter((id) => FINDING_ID.test(id))
+    )
+  ].slice(0, 10)
+  const safeStep = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(stepId) ? stepId : 'step'
+  const parts = [
+    `workflow check failed for ${safeStep}: ${problems.length} problem(s).`,
+    ids.length ? `Cited ids to fix: ${ids.join(', ')}.` : '',
+    'Run node scripts/workflow.mjs status for the details, fix the report and return it again.'
+  ]
+  return parts.filter(Boolean).join(' ').slice(0, MAX_REASON)
+}
+
+function recordHookEvent(location, run, event) {
+  run.hookEvents = [...(run.hookEvents ?? []), event].slice(-50)
+  writeRun(location, run)
+}
+
+/**
+ * SubagentStop hook, record mode (0.5 R7, D11). Reads agent_type, agent_id,
+ * last_assistant_message and stop_hook_active from the payload, never the transcripts.
+ * No active run, another agent or no pending step for this agent: records nothing. Otherwise
+ * saves the message to the step's report path (from run.json) and runs the same check as
+ * `check`. Always exits 0: record mode never blocks, and `gates` never relies on the hook.
+ * Returns { recorded, outcome } for tests.
+ */
+export function hook(root, text) {
+  let payload
+  try {
+    payload = JSON.parse(text)
+  } catch {
+    return { recorded: false, outcome: 'no-payload' }
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { recorded: false, outcome: 'no-payload' }
+  }
+  let runs
+  try {
+    runs = runsDir(root)
+  } catch {
+    return { recorded: false, outcome: 'no-active-run' }
+  }
+  const active = path.join(runs, 'ACTIVE')
+  const activeStat = lstatOrNull(active)
+  if (!activeStat || !activeStat.isFile()) {
+    return { recorded: false, outcome: 'no-active-run' }
+  }
+  let location
+  try {
+    location = resolveRun(root, fs.readFileSync(active, 'utf-8').trim())
+  } catch {
+    return { recorded: false, outcome: 'no-active-run' }
+  }
+  const run = readRun(location)
+  const at = new Date().toISOString()
+  const agent = payload.agent_type
+  const agentId =
+    typeof payload.agent_id === 'string' ? payload.agent_id.slice(0, 64) : null
+  const base = {
+    at,
+    agentId,
+    stopHookActive: payload.stop_hook_active === true
+  }
+  if (typeof agent !== 'string' || !agent) {
+    // D6: a stop we can't attribute fails the gate, not the hook.
+    recordHookEvent(location, run, {
+      ...base,
+      outcome: 'unverified',
+      reason: 'the payload has no agent_type'
+    })
+    return { recorded: true, outcome: 'unverified' }
+  }
+  if (!HOOK_AGENTS.has(agent))
+    return { recorded: false, outcome: 'other-agent' }
+  const candidates = run.steps.filter(
+    (step) =>
+      step.kind === 'agent' &&
+      step.agent === agent &&
+      (step.status === 'pending' || step.status === 'failed')
+  )
+  if (candidates.length === 0) return { recorded: false, outcome: 'no-step' }
+  if (candidates.length > 1) {
+    recordHookEvent(location, run, {
+      ...base,
+      agent,
+      outcome: 'unverified',
+      reason: `more than one step waits for ${agent}`
+    })
+    return { recorded: true, outcome: 'unverified' }
+  }
+  const step = candidates[0]
+  const message = payload.last_assistant_message
+  if (typeof message !== 'string' || !message.trim()) {
+    step.status = 'failed'
+    step.reason = 'unverified: the hook payload has no last_assistant_message'
+    recordHookEvent(location, run, {
+      ...base,
+      agent,
+      step: step.id,
+      outcome: 'unverified',
+      reason: 'no last_assistant_message'
+    })
+    return { recorded: true, outcome: 'unverified' }
+  }
+  // The report path comes from run.json and must sit directly in the run folder.
+  const reportPath = path.resolve(root, step.report ?? '')
+  if (
+    path.dirname(reportPath) !== location.dir ||
+    !/^[a-z0-9-]+\.md$/.test(path.basename(reportPath))
+  ) {
+    recordHookEvent(location, run, {
+      ...base,
+      agent,
+      step: step.id,
+      outcome: 'error',
+      reason: 'the step has no report path inside the run folder'
+    })
+    return { recorded: true, outcome: 'error' }
+  }
+  const existing = lstatOrNull(reportPath)
+  if (existing && (existing.isSymbolicLink() || !existing.isFile())) {
+    recordHookEvent(location, run, {
+      ...base,
+      agent,
+      step: step.id,
+      outcome: 'error',
+      reason: 'the report path is not a plain file'
+    })
+    return { recorded: true, outcome: 'error' }
+  }
+  fs.writeFileSync(reportPath, message)
+  let outcome
+  try {
+    const { passed } = check(
+      root,
+      run.runId,
+      step.id,
+      path.relative(fs.realpathSync(root), reportPath)
+    )
+    outcome = passed ? 'passed' : 'failed'
+  } catch (error) {
+    const fresh = readRun(location)
+    recordHookEvent(location, fresh, {
+      ...base,
+      agent,
+      step: step.id,
+      outcome: 'error',
+      reason:
+        error instanceof WorkflowError
+          ? error.message.slice(0, 200)
+          : 'the check crashed'
+    })
+    return { recorded: true, outcome: 'error' }
+  }
+  const fresh = readRun(location)
+  const checked = fresh.steps.find((item) => item.id === step.id)
+  checked.check.by = 'hook'
+  checked.hookRuns = (checked.hookRuns ?? 0) + 1
+  recordHookEvent(location, fresh, {
+    ...base,
+    agent,
+    step: step.id,
+    outcome,
+    mode: 'record'
+  })
+  return { recorded: true, outcome }
+}
+
 export function gates(root, runArg) {
   const location = resolveRun(root, runArg)
   const run = readRun(location)
@@ -1687,6 +1883,12 @@ export function gates(root, runArg) {
     blocking.push(
       `reference store changed during the run (${referenceChanged.join(', ')})`
     )
+  }
+  // D6: a stop the hook couldn't attribute or read fails the gate.
+  for (const event of run.hookEvents ?? []) {
+    if (event.outcome === 'unverified') {
+      blocking.push(`completion hook: unverified stop (${event.reason})`)
+    }
   }
   let gateStep = null
   for (const step of run.steps) {
@@ -1838,7 +2040,8 @@ const USAGE = `Usage:
   node scripts/workflow.mjs status <run>
   node scripts/workflow.mjs confirm <run> <step> --by <name>
   node scripts/workflow.mjs finish <run>
-  node scripts/workflow.mjs reference-status [--format text|json]`
+  node scripts/workflow.mjs reference-status [--format text|json]
+  node scripts/workflow.mjs hook   (SubagentStop payload on stdin; record mode)`
 
 function parseArgs(args, valued) {
   const positional = []
@@ -1867,6 +2070,46 @@ function formatStatus(run) {
     )
   }
   return lines.map((line) => line.trimEnd()).join('\n')
+}
+
+/** Reads the hook payload from stdin; gives up after `ms` (a stop is never held up). */
+async function readStdin(ms = 10000) {
+  const chunks = []
+  let size = 0
+  const reading = (async () => {
+    for await (const chunk of process.stdin) {
+      size += chunk.length
+      if (size > 16 * 1024 * 1024) break
+      chunks.push(chunk)
+    }
+  })()
+  let timer
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(resolve, ms)
+  })
+  try {
+    await Promise.race([reading, timeout])
+  } catch {
+    return ''
+  } finally {
+    clearTimeout(timer)
+  }
+  return Buffer.concat(chunks).toString('utf-8')
+}
+
+/**
+ * `workflow.mjs hook`: record mode, so whatever happens it exits 0 and prints nothing (D11).
+ * The project root is CLAUDE_PROJECT_DIR, as the generated command is run from anywhere.
+ */
+async function mainHook(argv) {
+  try {
+    if (argv.length !== 3) return 0
+    const text = await readStdin()
+    hook(path.resolve(process.env.CLAUDE_PROJECT_DIR || process.cwd()), text)
+  } catch {
+    // Never block or fail a subagent stop in record mode.
+  }
+  return 0
 }
 
 function formatReferenceStatus(result) {
@@ -2009,5 +2252,12 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  process.exitCode = main(process.argv)
+  if (process.argv[2] === 'hook') {
+    mainHook(process.argv).then((code) => {
+      process.exitCode = code
+      process.stdin.destroy()
+    })
+  } else {
+    process.exitCode = main(process.argv)
+  }
 }

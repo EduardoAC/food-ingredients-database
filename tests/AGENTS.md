@@ -19,7 +19,8 @@ Vitest, outside-in: start from a public function or CLI command and assert on wh
 - `evaluation/`: the benchmark scorer (`score.test.mjs`, `node:test`), including the 84
   baseline and blanket reports scoring far below it.
 - `workflows/` (`node:test`): the settings deny rules (`settings.test.mjs`), the data-curator
-  write guard (`guard-writes.test.mjs`), the router (`route-change.test.mjs`, fixture
+  write guard and its D12 `agent_type` rule (`guard-writes.test.mjs`), the completion hook
+  in record mode on canned `SubagentStop` payloads (`hook.test.mjs`, AC 4), the router (`route-change.test.mjs`, fixture
   `fixtures/workflows/carb-convention/`), the runner (`workflow.test.mjs`, in `mkdtemp`
   copies, with the plan snapshots in `fixtures/workflows/plans/` and a real food-chemist
   report in `fixtures/workflows/agent-reports/`, kept byte for byte and out of Prettier, plus a

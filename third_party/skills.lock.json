@@ -266,10 +266,10 @@
   },
   "workflowCode": {
     "scripts/check-workflows.mjs": "2429071dad6274d4a662c1fcd50ea4b4da51e5f3fce82df3cac4c8ba0ca848bd",
-    "scripts/guard-writes.mjs": "6cecd2d3600034a5beeedcd7a10f9a15ea7893ddd98b5c123516f08dc92ad260",
+    "scripts/guard-writes.mjs": "ad0e387d4f06c61c9ea5eba1a7a4f9b4419f378024727435009d2f87741e38de",
     "scripts/route-change.mjs": "62cad0e43d14f442f07f9a864c2c634344cee1ac5e513b1ac28c42721253de76",
-    "scripts/workflow.mjs": "f53d1fcb618a48ab6673f001202855b7ebd4520b2f2291004cd419bc47d76328",
-    "workflows/AGENTS.md": "591336a6db421def6dd9d14ed0291b562a2cc5e3acc82359347989c9be0ccab0",
+    "scripts/workflow.mjs": "af23e6ca0959e1bda77bb32e8be530d351cf1e49b82197e95cff20a86b009b88",
+    "workflows/AGENTS.md": "a87dcdbfcdb222a8186a0137063016e941916ca7dc6db856b4f8ede7c1cf4407",
     "workflows/workflows.json": "fb3ccff491bac372603788721da19b2945f48c8ad5ac103a6a66a654a85092ec"
   }
 }

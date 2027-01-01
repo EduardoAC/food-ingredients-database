@@ -72,9 +72,14 @@ parentheses). A step whose `when` is false is `skipped`, with the reason recorde
   `git diff --name-status`; or exactly `{ "manual": true }`), `flags`, `steps`, `stopOn`,
   `budget`, `hookMode`.
 - `budget`: `agentRuns` (the agent steps that may run) plus `hookRetries` (retries the
-  completion hook may ask for, one per agent, D3). Increment 2 enforces the retries.
-- `hookMode`: `record` (the completion hook records check results, D2) or `block`.
-  Increment 1 has no hook; `check` is run by hand.
+  completion hook may ask for, one per agent, D3). They count only in block mode; record
+  mode keeps a per-step `hookRuns` count.
+- `hookMode`: `record` (the completion hook records check results, D2) or `block`. Increment
+  2 has record mode: the agents' generated `Stop` hook (`workflow.mjs hook`, run as
+  `SubagentStop`) saves each agent's last message to its step's report path and runs `check`,
+  never blocking. It runs only in a trusted folder; otherwise, and whenever a step is still
+  pending after its agent returns, run `check` by hand. `gates` never relies on the hook, and
+  blocks on a stop it couldn't attribute (`hookEvents` in `run.json`).
 - Step: `id`, `kind` (`script`, `route`, `agent`, `check`, `gate`, `maintainer`), `agent`,
   `skills` (skill ids the step must have run, checked against the report's `skillRuns`),
   `inputs` (repository paths, earlier step ids, or `reference/fdc/` for data-curator),

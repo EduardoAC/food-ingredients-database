@@ -1,12 +1,20 @@
 #!/usr/bin/env node
 /**
- * data-curator write guard (R10, D7). scripts/build-claude-code.mjs emits it as a PreToolUse
- * hook (matcher `Edit|Write`) in the frontmatter of every agent whose tools include Edit or
- * Write, as `node "$CLAUDE_PROJECT_DIR/scripts/guard-writes.mjs" || exit 2`, so a missing
- * script, a crash or an unset variable also blocks.
+ * data-curator write guard (R10, D7, 0.5 D12). It runs twice, with the same command,
+ * `node "$CLAUDE_PROJECT_DIR/scripts/guard-writes.mjs" || exit 2`, so a missing script, a crash
+ * or an unset variable also blocks:
+ *   - scripts/build-claude-code.mjs emits it as a PreToolUse hook (matcher `Edit|Write`) in
+ *     the frontmatter of every agent whose tools include Edit or Write. That hook runs only in
+ *     a trusted folder.
+ *   - the maintainer adds it by hand to .claude/settings.json (D12). Settings hooks run in an
+ *     untrusted folder too, and fire for every session, so the path rule applies only when the
+ *     payload's `agent_type` is "data-curator": as a subagent, or as the main agent
+ *     (`claude --agent data-curator`), Claude Code 2.1.358 sends it either way. With
+ *     `agent_type` absent (the main session) or naming another agent, the call is allowed and
+ *     the normal permission rules decide. An `agent_type` that isn't a string still blocks.
  *
- * Reads the PreToolUse JSON payload on stdin. Allows (exit 0, no output) only an `Edit` or
- * `Write` whose `tool_input.file_path` resolves to a `.json` file directly inside
+ * Reads the PreToolUse JSON payload on stdin. For data-curator it allows (exit 0, no output)
+ * only an `Edit` or `Write` whose `tool_input.file_path` resolves to a `.json` file directly inside
  * `database/sources/` of the project: `$CLAUDE_PROJECT_DIR` when set, else the working
  * directory. Everything else exits 2 with a fixed reason on stderr, which Claude Code shows to
  * the agent: a `..` segment, a symlink whose real path leaves the folder, a linked
@@ -27,6 +35,8 @@ export const REASONS = {
 }
 
 const ALLOWED_TOOLS = new Set(['Edit', 'Write'])
+/** The only agent whose writes the guard confines (D7, D12). */
+export const GUARDED_AGENT = 'data-curator'
 
 function realOrNull(file) {
   try {
@@ -72,7 +82,6 @@ export function decide(payload, projectDir) {
   ) {
     return 'payload'
   }
-  if (!ALLOWED_TOOLS.has(payload.tool_name)) return 'tool'
   const filePath = payload.tool_input.file_path
   if (
     typeof filePath !== 'string' ||
@@ -80,6 +89,11 @@ export function decide(payload, projectDir) {
     filePath.includes('\0')
   )
     return 'payload'
+  if ('agent_type' in payload && typeof payload.agent_type !== 'string')
+    return 'payload'
+  // D12: the path rule is data-curator's; the main session and other agents pass through.
+  if (payload.agent_type !== GUARDED_AGENT) return null
+  if (!ALLOWED_TOOLS.has(payload.tool_name)) return 'tool'
   if (filePath.split(/[\\/]/).includes('..')) return 'path'
 
   const root = realOrNull(projectDir)

@@ -1,4 +1,5 @@
-// Tests for scripts/guard-writes.mjs, the data-curator PreToolUse write guard (R10, AC 6).
+// Tests for scripts/guard-writes.mjs, the data-curator PreToolUse write guard (R10, AC 6,
+// 0.5 D12 and AC 10).
 // Node's built-in runner, no dependencies: part of `npm run test:skills`.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -48,6 +49,9 @@ const payload = (tool, filePath, extra = {}) =>
     hook_event_name: 'PreToolUse',
     tool_name: tool,
     tool_input: { file_path: filePath, content: 'SECRET-PAYLOAD-TEXT' },
+    // Frontmatter and settings payloads name the agent (0.5 H5, increment 2 probes P2, P2u).
+    agent_type: 'data-curator',
+    agent_id: 'a1',
     ...extra
   })
 
@@ -232,4 +236,71 @@ test('the emitted hook command blocks when the script is missing or the variable
     const unset = runHook(project, input, elsewhere, {})
     assert.equal(unset.status, 2, 'unset CLAUDE_PROJECT_DIR must exit 2')
   })
+})
+
+test('AC 10: the D12 agent_type rule: data-curator is confined, the main session and other agents pass', () => {
+  withProject(({ project }) => {
+    const outsideSources = path.join(project, 'scripts/workflow.mjs')
+    // data-curator outside database/sources/ blocks.
+    assertBlocked(
+      runGuard(project, payload('Edit', outsideSources)),
+      'path',
+      'data-curator'
+    )
+    // The same payload without agent_type (the main session, P1) passes.
+    const main = JSON.parse(payload('Edit', outsideSources))
+    delete main.agent_type
+    delete main.agent_id
+    const passed = runGuard(project, JSON.stringify(main))
+    assert.equal(passed.status, 0, passed.stderr)
+    assert.equal(passed.stderr, '')
+    // Another agent passes; the normal permission rules decide for it.
+    for (const other of ['food-chemist', 'Explore', 'data-curator-2']) {
+      const result = runGuard(
+        project,
+        payload('Write', outsideSources, { agent_type: other })
+      )
+      assert.equal(result.status, 0, `${other}: ${result.stderr}`)
+    }
+    // data-curator as the main agent sends agent_type with no agent_id (P2): still confined.
+    const asMain = JSON.parse(payload('Edit', outsideSources))
+    delete asMain.agent_id
+    assertBlocked(runGuard(project, JSON.stringify(asMain)), 'path', '--agent')
+    // An agent_type that isn't a string, or a malformed payload from anyone, still blocks.
+    for (const value of [null, 7, ['data-curator'], { id: 'data-curator' }]) {
+      assertBlocked(
+        runGuard(
+          project,
+          payload('Edit', outsideSources, { agent_type: value })
+        ),
+        'payload',
+        JSON.stringify(value)
+      )
+    }
+    assertBlocked(
+      runGuard(project, JSON.stringify({ tool_name: 'Edit', tool_input: {} })),
+      'payload',
+      'main session, no file_path'
+    )
+  })
+})
+
+test('D12: the exact settings command decides the same way from another directory', () => {
+  withProject(
+    ({ project, elsewhere }) => {
+      const main = JSON.parse(
+        payload('Edit', path.join(project, 'scripts/workflow.mjs'))
+      )
+      delete main.agent_type
+      assert.equal(runHook(project, JSON.stringify(main), elsewhere).status, 0)
+      const curator = runHook(
+        project,
+        payload('Edit', path.join(project, 'scripts/workflow.mjs')),
+        elsewhere
+      )
+      assert.equal(curator.status, 2)
+      assert.match(curator.stderr, /guard-writes: blocked/)
+    },
+    { copyGuard: true }
+  )
 })
