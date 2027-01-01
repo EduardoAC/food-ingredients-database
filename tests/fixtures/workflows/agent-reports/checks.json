@@ -1,0 +1,756 @@
+{
+  "agent": "deterministic-checks",
+  "promptVersion": "1.0.0",
+  "scope": "database/sources/additional-ingredients.json",
+  "capabilities": {
+    "fileAccess": true,
+    "codeExecution": true,
+    "webAccess": false
+  },
+  "summary": {
+    "records": 46,
+    "errors": 1,
+    "warnings": 11,
+    "info": 24,
+    "verdict": "fail"
+  },
+  "findings": [
+    {
+      "id": "DC-001",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_antelope_burger",
+      "field": "291",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 291. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-002",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_antelope_burger",
+      "field": "name",
+      "severity": "warning",
+      "category": "state",
+      "observed": "Antelope burger (patty)",
+      "expected": "state in the name (raw, cooked, boiled, roasted, canned, drained, dried...)",
+      "evidence": "Values for this food change a lot with state (dry grains and legumes roughly 2.5–3x cooked; meat and fish roughly 1.2–1.5x from water and fat loss); the name does not say which.",
+      "recommendation": "Add the state to the name, and split into raw and cooked records when both are needed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-003",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_antelope_burger",
+      "field": "name",
+      "severity": "info",
+      "category": "scope",
+      "observed": "Antelope burger (patty)",
+      "expected": "a basic ingredient",
+      "evidence": "Looks like a dish or composite product; recipes and products are a separate area of the project.",
+      "recommendation": "Move it to the recipes/products area or mark it as a composite with its source.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-004",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_apple",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-005",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_bbq_meat_mix",
+      "field": "291,269",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "2 stored zero(s): 291, 269. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-006",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_bbq_meat_mix",
+      "field": "name",
+      "severity": "warning",
+      "category": "state",
+      "observed": "BBQ mixed meats (steak, chicken, pork)",
+      "expected": "state in the name (raw, cooked, boiled, roasted, canned, drained, dried...)",
+      "evidence": "Values for this food change a lot with state (dry grains and legumes roughly 2.5–3x cooked; meat and fish roughly 1.2–1.5x from water and fat loss); the name does not say which.",
+      "recommendation": "Add the state to the name, and split into raw and cooked records when both are needed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-007",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_bbq_meat_mix",
+      "field": "name",
+      "severity": "info",
+      "category": "scope",
+      "observed": "BBQ mixed meats (steak, chicken, pork)",
+      "expected": "a basic ingredient",
+      "evidence": "Looks like a dish or composite product; recipes and products are a separate area of the project.",
+      "recommendation": "Move it to the recipes/products area or mark it as a composite with its source.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-008",
+      "handoff": "food-chemist",
+      "sources": [],
+      "target": "additional-ingredients:ing_chickpeas",
+      "field": "208",
+      "severity": "warning",
+      "category": "energy",
+      "observed": 95,
+      "expected": "about 76",
+      "evidence": "4×5.4 protein + 4×6.6 available carbohydrate + 2×5.4 fibre + 9×1.9 fat = 76 kcal; stated 95, a gap of 19 kcal (20 % of the stated value).",
+      "recommendation": "Check against the source. Legitimate causes: specific Atwater factors, polyols, organic acids, or a different carbohydrate convention. Document the cause or fix the value.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-009",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_cucumber",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-010",
+      "handoff": "food-chemist",
+      "sources": [],
+      "target": "additional-ingredients:ing_greek_yogurt_lowfat",
+      "field": "208",
+      "severity": "warning",
+      "category": "energy",
+      "observed": 73,
+      "expected": "about 62",
+      "evidence": "4×7 protein + 4×4 available carbohydrate + 2×0 fibre + 9×2 fat = 62 kcal; stated 73, a gap of 11 kcal (15 % of the stated value).",
+      "recommendation": "Check against the source. Legitimate causes: specific Atwater factors, polyols, organic acids, or a different carbohydrate convention. Document the cause or fix the value.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-011",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_ham_smoked",
+      "field": "291",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 291. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-012",
+      "handoff": "food-chemist",
+      "sources": [],
+      "target": "additional-ingredients:ing_hummus",
+      "field": "208",
+      "severity": "warning",
+      "category": "energy",
+      "observed": 166,
+      "expected": "about 140",
+      "evidence": "4×7.9 protein + 4×2.6 available carbohydrate + 2×6 fibre + 9×9.6 fat = 140 kcal; stated 166, a gap of 26 kcal (15 % of the stated value).",
+      "recommendation": "Check against the source. Legitimate causes: specific Atwater factors, polyols, organic acids, or a different carbohydrate convention. Document the cause or fix the value.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-013",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_kiwi",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-014",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_lemon_pie",
+      "field": "name",
+      "severity": "info",
+      "category": "scope",
+      "observed": "Lemon pie",
+      "expected": "a basic ingredient",
+      "evidence": "Looks like a dish or composite product; recipes and products are a separate area of the project.",
+      "recommendation": "Move it to the recipes/products area or mark it as a composite with its source.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-015",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_lettuce",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-016",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_nandos_chicken",
+      "field": "291",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 291. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-017",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_nandos_chicken",
+      "field": "name",
+      "severity": "warning",
+      "category": "state",
+      "observed": "Peri-peri chicken (restaurant style)",
+      "expected": "state in the name (raw, cooked, boiled, roasted, canned, drained, dried...)",
+      "evidence": "Values for this food change a lot with state (dry grains and legumes roughly 2.5–3x cooked; meat and fish roughly 1.2–1.5x from water and fat loss); the name does not say which.",
+      "recommendation": "Add the state to the name, and split into raw and cooked records when both are needed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-018",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_nandos_chicken",
+      "field": "name",
+      "severity": "info",
+      "category": "scope",
+      "observed": "Peri-peri chicken (restaurant style)",
+      "expected": "a basic ingredient",
+      "evidence": "Looks like a dish or composite product; recipes and products are a separate area of the project.",
+      "recommendation": "Move it to the recipes/products area or mark it as a composite with its source.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-019",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_nandos_side",
+      "field": "name",
+      "severity": "info",
+      "category": "scope",
+      "observed": "Side (chips or similar)",
+      "expected": "a basic ingredient",
+      "evidence": "Looks like a dish or composite product; recipes and products are a separate area of the project.",
+      "recommendation": "Move it to the recipes/products area or mark it as a composite with its source.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-020",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_onion",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-021",
+      "handoff": "food-chemist",
+      "sources": [],
+      "target": "additional-ingredients:ing_ostrich_burger",
+      "field": "208",
+      "severity": "warning",
+      "category": "energy",
+      "observed": 183,
+      "expected": "about 153",
+      "evidence": "4×19.4 protein + 4×4 available carbohydrate + 2×0 fibre + 9×6.6 fat = 153 kcal; stated 183, a gap of 30 kcal (16 % of the stated value).",
+      "recommendation": "Check against the source. Legitimate causes: specific Atwater factors, polyols, organic acids, or a different carbohydrate convention. Document the cause or fix the value.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-022",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_ostrich_burger",
+      "field": "291",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 291. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-023",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_ostrich_burger",
+      "field": "name",
+      "severity": "warning",
+      "category": "state",
+      "observed": "Ostrich burger (patty)",
+      "expected": "state in the name (raw, cooked, boiled, roasted, canned, drained, dried...)",
+      "evidence": "Values for this food change a lot with state (dry grains and legumes roughly 2.5–3x cooked; meat and fish roughly 1.2–1.5x from water and fat loss); the name does not say which.",
+      "recommendation": "Add the state to the name, and split into raw and cooked records when both are needed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-024",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_ostrich_burger",
+      "field": "name",
+      "severity": "info",
+      "category": "scope",
+      "observed": "Ostrich burger (patty)",
+      "expected": "a basic ingredient",
+      "evidence": "Looks like a dish or composite product; recipes and products are a separate area of the project.",
+      "recommendation": "Move it to the recipes/products area or mark it as a composite with its source.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-025",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_passata",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-026",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_pizza",
+      "field": "name",
+      "severity": "info",
+      "category": "scope",
+      "observed": "Pizza (typical margherita)",
+      "expected": "a basic ingredient",
+      "evidence": "Looks like a dish or composite product; recipes and products are a separate area of the project.",
+      "recommendation": "Move it to the recipes/products area or mark it as a composite with its source.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-027",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_pork_sausage",
+      "field": "291",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 291. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-028",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_pork_sausage",
+      "field": "name",
+      "severity": "warning",
+      "category": "state",
+      "observed": "Pork sausages",
+      "expected": "state in the name (raw, cooked, boiled, roasted, canned, drained, dried...)",
+      "evidence": "Values for this food change a lot with state (dry grains and legumes roughly 2.5–3x cooked; meat and fish roughly 1.2–1.5x from water and fat loss); the name does not say which.",
+      "recommendation": "Add the state to the name, and split into raw and cooked records when both are needed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-029",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_potato",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-030",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_potato",
+      "field": "name",
+      "severity": "warning",
+      "category": "state",
+      "observed": "Potato",
+      "expected": "state in the name (raw, cooked, boiled, roasted, canned, drained, dried...)",
+      "evidence": "Values for this food change a lot with state (dry grains and legumes roughly 2.5–3x cooked; meat and fish roughly 1.2–1.5x from water and fat loss); the name does not say which.",
+      "recommendation": "Add the state to the name, and split into raw and cooked records when both are needed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-031",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_quinoa_dry",
+      "field": "269",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 269. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-032",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_soy_milk",
+      "field": "269",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 269. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-033",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_sweet_potato",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-034",
+      "handoff": "dietitian",
+      "sources": [],
+      "target": "additional-ingredients:ing_sweet_potato",
+      "field": "name",
+      "severity": "warning",
+      "category": "state",
+      "observed": "Sweet potato",
+      "expected": "state in the name (raw, cooked, boiled, roasted, canned, drained, dried...)",
+      "evidence": "Values for this food change a lot with state (dry grains and legumes roughly 2.5–3x cooked; meat and fish roughly 1.2–1.5x from water and fat loss); the name does not say which.",
+      "recommendation": "Add the state to the name, and split into raw and cooked records when both are needed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "DC-035",
+      "handoff": "nutrition-scientist",
+      "sources": [],
+      "target": "additional-ingredients:ing_tomato",
+      "field": "606",
+      "severity": "info",
+      "category": "null_vs_zero",
+      "observed": 0,
+      "expected": "measured or structural zero, else null",
+      "evidence": "1 stored zero(s): 606. A zero must be measured (or below detection, with the limit) or structural (cannot exist in this food); an unanalysed value must be null.",
+      "recommendation": "Confirm each zero against the source; replace unknowns with null.",
+      "confidence": "low"
+    },
+    {
+      "id": "DC-036",
+      "handoff": "food-chemist",
+      "sources": [],
+      "target": "additional-ingredients:ing_vegan_rashers",
+      "field": "205",
+      "severity": "error",
+      "category": "convention",
+      "observed": 3.4,
+      "expected": ">= 6.3 (fibre is inside carbohydrate by difference)",
+      "evidence": "Fibre (6.3 g) exceeds carbohydrate (3.4 g). Nutrient 205 is carbohydrate by difference, which includes fibre, so this carbohydrate value is probably \"available carbohydrate\" (UK/EU convention) stored under the wrong definition.",
+      "recommendation": "Confirm the source convention. Store by-difference carbohydrate under 205, or record the convention explicitly; apps computing net carbs would get a negative value.",
+      "confidence": "high"
+    }
+  ],
+  "recordGrades": [
+    {
+      "target": "additional-ingredients:ing_almond_milk",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_antelope_burger",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_apple",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_avocado",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_banana",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_bbq_meat_mix",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_bread_wholegrain",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_brussels",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_chicken_breast",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_chicken_legs",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_chickpeas",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_corn",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_cucumber",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_egg_whole",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_greek_yogurt_lowfat",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_ham_smoked",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_hummus",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_kiwi",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_lemon_pie",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_lentils",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_lettuce",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_mince_beef_5",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_mushroom",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_nandos_chicken",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_nandos_side",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_olive_oil",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_onion",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_ostrich_burger",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_passata",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_pizza",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_pork_loin",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_pork_sausage",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_potato",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_prawns",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_quinoa_dry",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_ribeye",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_rice_dry",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_salmon",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_soy_milk",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_sweet_potato",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_tomato",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_tuna",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_vegan_rashers",
+      "grade": "D",
+      "reason": "fails at least one error check"
+    },
+    {
+      "target": "additional-ingredients:ing_walnuts",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_whey",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    },
+    {
+      "target": "additional-ingredients:ing_wrap",
+      "grade": "C",
+      "reason": "estimated or label-derived values; ceiling C until replaced by a reference source"
+    }
+  ],
+  "openQuestions": []
+}

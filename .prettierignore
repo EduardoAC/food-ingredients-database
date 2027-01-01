@@ -5,3 +5,4 @@ evaluation/benchmark/*.json
 third_party/skills.lock.json
 .claude/agents/
 .claude/skills/
+tests/fixtures/workflows/agent-reports/

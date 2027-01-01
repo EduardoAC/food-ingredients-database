@@ -1,0 +1,600 @@
+{
+  "agent": "outlier-screen",
+  "promptVersion": "1.0.0",
+  "scope": "database/sources/additional-ingredients.json",
+  "capabilities": {
+    "fileAccess": true,
+    "codeExecution": true,
+    "webAccess": false
+  },
+  "settings": {
+    "group": "category",
+    "minGroup": 5,
+    "threshold": 3.5
+  },
+  "summary": {
+    "records": 46,
+    "groups": 11,
+    "errors": 0,
+    "warnings": 18,
+    "info": 0,
+    "verdict": "pass_with_warnings"
+  },
+  "findings": [
+    {
+      "id": "OS-001",
+      "target": "additional-ingredients:ing_nandos_chicken",
+      "field": "205",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 3,
+      "expected": "near the \"protein\" median 0.35 (n=16)",
+      "evidence": "Carbohydrate, by difference (g) 3 is above the \"protein\" group: robust z = 5.1 (median 0.35, MAD 0.35, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-002",
+      "target": "additional-ingredients:ing_ostrich_burger",
+      "field": "205",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 4,
+      "expected": "near the \"protein\" median 0.35 (n=16)",
+      "evidence": "Carbohydrate, by difference (g) 4 is above the \"protein\" group: robust z = 7 (median 0.35, MAD 0.35, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-003",
+      "target": "additional-ingredients:ing_vegan_rashers",
+      "field": "205",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 3.4,
+      "expected": "near the \"protein\" median 0.35 (n=16)",
+      "evidence": "Carbohydrate, by difference (g) 3.4 is above the \"protein\" group: robust z = 5.9 (median 0.35, MAD 0.35, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-004",
+      "target": "additional-ingredients:ing_vegan_rashers",
+      "field": "291",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 6.3,
+      "expected": "near the \"protein\" median 0 (n=16)",
+      "evidence": "Fibre (g) 6.3 is above the \"protein\" group: robust z = 12.8 (median 0, meanAD 0.39, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-005",
+      "target": "additional-ingredients:ing_ham_smoked",
+      "field": "307",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 1200,
+      "expected": "near the \"protein\" median 131 (n=16)",
+      "evidence": "Sodium (mg) 1200 is above the \"protein\" group: robust z = 11.8 (median 131, MAD 61, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-006",
+      "target": "additional-ingredients:ing_nandos_chicken",
+      "field": "307",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 600,
+      "expected": "near the \"protein\" median 131 (n=16)",
+      "evidence": "Sodium (mg) 600 is above the \"protein\" group: robust z = 5.2 (median 131, MAD 61, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-007",
+      "target": "additional-ingredients:ing_pork_sausage",
+      "field": "307",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 800,
+      "expected": "near the \"protein\" median 131 (n=16)",
+      "evidence": "Sodium (mg) 800 is above the \"protein\" group: robust z = 7.4 (median 131, MAD 61, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-008",
+      "target": "additional-ingredients:ing_vegan_rashers",
+      "field": "307",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 800,
+      "expected": "near the \"protein\" median 131 (n=16)",
+      "evidence": "Sodium (mg) 800 is above the \"protein\" group: robust z = 7.4 (median 131, MAD 61, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-009",
+      "target": "additional-ingredients:ing_pork_sausage",
+      "field": "606",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 10,
+      "expected": "near the \"protein\" median 2.15 (n=16)",
+      "evidence": "Saturated fat (g) 10 is above the \"protein\" group: robust z = 4.4 (median 2.15, MAD 1.2, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-010",
+      "target": "additional-ingredients:ing_ribeye",
+      "field": "606",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 9,
+      "expected": "near the \"protein\" median 2.15 (n=16)",
+      "evidence": "Saturated fat (g) 9 is above the \"protein\" group: robust z = 3.9 (median 2.15, MAD 1.2, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-011",
+      "target": "additional-ingredients:ing_bread_wholegrain",
+      "field": "307",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 430,
+      "expected": "near the \"carb\" median 55 (n=7)",
+      "evidence": "Sodium (mg) 430 is above the \"carb\" group: robust z = 5.1 (median 55, MAD 50, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-012",
+      "target": "additional-ingredients:ing_nandos_side",
+      "field": "307",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 350,
+      "expected": "near the \"carb\" median 55 (n=7)",
+      "evidence": "Sodium (mg) 350 is above the \"carb\" group: robust z = 4 (median 55, MAD 50, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-013",
+      "target": "additional-ingredients:ing_wrap",
+      "field": "307",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 600,
+      "expected": "near the \"carb\" median 55 (n=7)",
+      "evidence": "Sodium (mg) 600 is above the \"carb\" group: robust z = 7.4 (median 55, MAD 50, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-014",
+      "target": "additional-ingredients:ing_corn",
+      "field": "204",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 1.5,
+      "expected": "near the \"vegetable\" median 0.2 (n=8)",
+      "evidence": "Total lipid (g) 1.5 is above the \"vegetable\" group: robust z = 8.8 (median 0.2, MAD 0.1, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-015",
+      "target": "additional-ingredients:ing_corn",
+      "field": "205",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 21,
+      "expected": "near the \"vegetable\" median 4.45 (n=8)",
+      "evidence": "Carbohydrate, by difference (g) 21 is above the \"vegetable\" group: robust z = 8.3 (median 4.45, MAD 1.35, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-016",
+      "target": "additional-ingredients:ing_corn",
+      "field": "208",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 96,
+      "expected": "near the \"vegetable\" median 25.5 (n=8)",
+      "evidence": "Energy (kcal) 96 is above the \"vegetable\" group: robust z = 4.5 (median 25.5, MAD 10.5, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-017",
+      "target": "additional-ingredients:ing_brussels",
+      "field": "291",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 3.8,
+      "expected": "near the \"vegetable\" median 1.4 (n=8)",
+      "evidence": "Fibre (g) 3.8 is above the \"vegetable\" group: robust z = 4.6 (median 1.4, MAD 0.35, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "low",
+      "handoff": "food-chemist"
+    },
+    {
+      "id": "OS-018",
+      "target": "additional-ingredients:ing_corn",
+      "field": "307",
+      "severity": "warning",
+      "category": "variability",
+      "observed": 250,
+      "expected": "near the \"vegetable\" median 12.5 (n=8)",
+      "evidence": "Sodium (mg) 250 is above the \"vegetable\" group: robust z = 16.9 (median 12.5, MAD 9.5, threshold ±3.5).",
+      "sources": [],
+      "recommendation": "Check the value against its source. Outliers can be real (dense or salted foods, a different state or basis) or errors (unit, decimal, basis, wrong food). If real, say why; if the group is too mixed, regroup.",
+      "confidence": "medium",
+      "handoff": "food-chemist"
+    }
+  ],
+  "skipped": [
+    {
+      "group": "dairy-alternative",
+      "nutrient": "203",
+      "n": 2
+    },
+    {
+      "group": "dairy-alternative",
+      "nutrient": "204",
+      "n": 2
+    },
+    {
+      "group": "dairy-alternative",
+      "nutrient": "205",
+      "n": 2
+    },
+    {
+      "group": "dairy-alternative",
+      "nutrient": "208",
+      "n": 2
+    },
+    {
+      "group": "dairy-alternative",
+      "nutrient": "269",
+      "n": 2
+    },
+    {
+      "group": "dairy-alternative",
+      "nutrient": "291",
+      "n": 2
+    },
+    {
+      "group": "dairy-alternative",
+      "nutrient": "307",
+      "n": 2
+    },
+    {
+      "group": "dairy-alternative",
+      "nutrient": "606",
+      "n": 2
+    },
+    {
+      "group": "fruit",
+      "nutrient": "203",
+      "n": 4
+    },
+    {
+      "group": "fruit",
+      "nutrient": "204",
+      "n": 4
+    },
+    {
+      "group": "fruit",
+      "nutrient": "205",
+      "n": 4
+    },
+    {
+      "group": "fruit",
+      "nutrient": "208",
+      "n": 4
+    },
+    {
+      "group": "fruit",
+      "nutrient": "269",
+      "n": 4
+    },
+    {
+      "group": "fruit",
+      "nutrient": "291",
+      "n": 4
+    },
+    {
+      "group": "fruit",
+      "nutrient": "307",
+      "n": 4
+    },
+    {
+      "group": "fruit",
+      "nutrient": "606",
+      "n": 4
+    },
+    {
+      "group": "legume",
+      "nutrient": "203",
+      "n": 2
+    },
+    {
+      "group": "legume",
+      "nutrient": "204",
+      "n": 2
+    },
+    {
+      "group": "legume",
+      "nutrient": "205",
+      "n": 2
+    },
+    {
+      "group": "legume",
+      "nutrient": "208",
+      "n": 2
+    },
+    {
+      "group": "legume",
+      "nutrient": "269",
+      "n": 2
+    },
+    {
+      "group": "legume",
+      "nutrient": "291",
+      "n": 2
+    },
+    {
+      "group": "legume",
+      "nutrient": "307",
+      "n": 2
+    },
+    {
+      "group": "legume",
+      "nutrient": "606",
+      "n": 2
+    },
+    {
+      "group": "dairy",
+      "nutrient": "203",
+      "n": 1
+    },
+    {
+      "group": "dairy",
+      "nutrient": "204",
+      "n": 1
+    },
+    {
+      "group": "dairy",
+      "nutrient": "205",
+      "n": 1
+    },
+    {
+      "group": "dairy",
+      "nutrient": "208",
+      "n": 1
+    },
+    {
+      "group": "dairy",
+      "nutrient": "269",
+      "n": 1
+    },
+    {
+      "group": "dairy",
+      "nutrient": "291",
+      "n": 1
+    },
+    {
+      "group": "dairy",
+      "nutrient": "307",
+      "n": 1
+    },
+    {
+      "group": "dairy",
+      "nutrient": "606",
+      "n": 1
+    },
+    {
+      "group": "fat",
+      "nutrient": "203",
+      "n": 3
+    },
+    {
+      "group": "fat",
+      "nutrient": "204",
+      "n": 3
+    },
+    {
+      "group": "fat",
+      "nutrient": "205",
+      "n": 3
+    },
+    {
+      "group": "fat",
+      "nutrient": "208",
+      "n": 3
+    },
+    {
+      "group": "fat",
+      "nutrient": "269",
+      "n": 3
+    },
+    {
+      "group": "fat",
+      "nutrient": "291",
+      "n": 3
+    },
+    {
+      "group": "fat",
+      "nutrient": "307",
+      "n": 3
+    },
+    {
+      "group": "fat",
+      "nutrient": "606",
+      "n": 3
+    },
+    {
+      "group": "dessert",
+      "nutrient": "203",
+      "n": 1
+    },
+    {
+      "group": "dessert",
+      "nutrient": "204",
+      "n": 1
+    },
+    {
+      "group": "dessert",
+      "nutrient": "205",
+      "n": 1
+    },
+    {
+      "group": "dessert",
+      "nutrient": "208",
+      "n": 1
+    },
+    {
+      "group": "dessert",
+      "nutrient": "269",
+      "n": 1
+    },
+    {
+      "group": "dessert",
+      "nutrient": "291",
+      "n": 1
+    },
+    {
+      "group": "dessert",
+      "nutrient": "307",
+      "n": 1
+    },
+    {
+      "group": "dessert",
+      "nutrient": "606",
+      "n": 1
+    },
+    {
+      "group": "mixed",
+      "nutrient": "203",
+      "n": 1
+    },
+    {
+      "group": "mixed",
+      "nutrient": "204",
+      "n": 1
+    },
+    {
+      "group": "mixed",
+      "nutrient": "205",
+      "n": 1
+    },
+    {
+      "group": "mixed",
+      "nutrient": "208",
+      "n": 1
+    },
+    {
+      "group": "mixed",
+      "nutrient": "269",
+      "n": 1
+    },
+    {
+      "group": "mixed",
+      "nutrient": "291",
+      "n": 1
+    },
+    {
+      "group": "mixed",
+      "nutrient": "307",
+      "n": 1
+    },
+    {
+      "group": "mixed",
+      "nutrient": "606",
+      "n": 1
+    },
+    {
+      "group": "supplement",
+      "nutrient": "203",
+      "n": 1
+    },
+    {
+      "group": "supplement",
+      "nutrient": "204",
+      "n": 1
+    },
+    {
+      "group": "supplement",
+      "nutrient": "205",
+      "n": 1
+    },
+    {
+      "group": "supplement",
+      "nutrient": "208",
+      "n": 1
+    },
+    {
+      "group": "supplement",
+      "nutrient": "269",
+      "n": 1
+    },
+    {
+      "group": "supplement",
+      "nutrient": "291",
+      "n": 1
+    },
+    {
+      "group": "supplement",
+      "nutrient": "307",
+      "n": 1
+    },
+    {
+      "group": "supplement",
+      "nutrient": "606",
+      "n": 1
+    }
+  ],
+  "openQuestions": []
+}
