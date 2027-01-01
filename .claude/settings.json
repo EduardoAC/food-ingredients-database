@@ -13,11 +13,14 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Read(./evaluation/benchmark/answer-key.json)",
+      "Read(./evaluation/**)",
+      "Read(./reports/benchmark/**)",
       "Edit(./database/fdc/**)",
       "Edit(./src/local/bundledShards.ts)",
       "Edit(./third_party/skills.lock.json)",
       "Edit(./.claude/agents/**)",
-      "Edit(./.claude/skills/**)"
+      "Edit(./.claude/skills/**)",
+      "Edit(./.claude/settings.json)"
     ],
     "ask": [
       "Bash(npm install *)",

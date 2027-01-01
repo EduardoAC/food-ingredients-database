@@ -20,6 +20,8 @@ import {
   checkReports,
   classifyIdentifier,
   extractReport,
+  loadFindingIndex,
+  loadInputIds,
   repoFileExists
 } from '../../skills/citation-check/scripts/check-citations.mjs'
 
@@ -680,6 +682,421 @@ test('citation-check CLI: exit 1 on errors, 0 with --no-fail', () => {
   })
 })
 
+// citation-check 1.1.0: input records, script findings and checkable findings.
+const sourceDoc = {
+  meta: { source: 'unit test' },
+  ingredients: [
+    {
+      id: 'ing_example',
+      name: 'Example bean',
+      category: 'legume',
+      caloriesPer100g: 100
+    }
+  ]
+}
+const scriptOutput = {
+  agent: 'composition-checks',
+  findings: [
+    {
+      id: 'DC-001',
+      target: 'additional-ingredients:ing_example',
+      severity: 'warning'
+    },
+    {
+      id: 'OS-002',
+      target: 'additional-ingredients:ing_other',
+      severity: 'warning'
+    }
+  ]
+}
+const citing = (id, extra = {}) =>
+  finding(id, { target: 'additional-ingredients:ing_example', ...extra })
+const checkWith = (findings, context) =>
+  checkReports([{ label: 'r', report: { agent: 'x', findings } }], context)
+    .findings
+const loadedContext = () => ({
+  inputIds: withTempJson(sourceDoc, (file) => loadInputIds([file])),
+  findingIndex: withTempJson(scriptOutput, (file) => loadFindingIndex([file]))
+})
+
+test('citation-check: an exact input record id verifies, and a bare id fails with the exact id suggested', () => {
+  const found = checkWith(
+    [
+      citing('X-1', {
+        sources: [
+          {
+            name: 'database/sources/additional-ingredients.json',
+            id: 'additional-ingredients:ing_example',
+            verification: 'verified'
+          }
+        ]
+      }),
+      citing('X-2', {
+        sources: [
+          {
+            name: 'database/sources/additional-ingredients.json',
+            id: 'ing_example',
+            verification: 'verified'
+          }
+        ]
+      })
+    ],
+    loadedContext()
+  )
+  assert.ok(!found.some((f) => /X-1/.test(f.target)))
+  const miss = found.filter((f) => /X-2/.test(f.target))
+  assert.equal(miss.length, 1)
+  assert.equal(miss[0].field, 'sources.id')
+  assert.equal(miss[0].severity, 'error')
+  assert.match(miss[0].recommendation, /additional-ingredients:ing_example/)
+})
+
+test('citation-check: a proposed value resting only on its own target record is a warning', () => {
+  const own = {
+    name: 'database/sources/additional-ingredients.json',
+    id: 'additional-ingredients:ing_example',
+    verification: 'verified'
+  }
+  const proposal = {
+    severity: 'warning',
+    recommendation: 'Set protein (203) to 9.1 g',
+    evidence: 'From memory: cooked beans hold about 9 g protein per 100 g.'
+  }
+  const found = checkWith(
+    [
+      // Memory value plus its own record: warning, not a pass.
+      citing('X-1', { ...proposal, sources: [own] }),
+      // Another verified source: passes.
+      citing('X-2', {
+        ...proposal,
+        sources: [
+          own,
+          {
+            name: 'database/fdc/index.json',
+            id: 'database/fdc/index.json',
+            verification: 'verified'
+          }
+        ]
+      }),
+      // No verified source: still an error.
+      citing('X-3', {
+        ...proposal,
+        sources: [{ ...own, verification: 'unverified' }]
+      })
+    ],
+    { ...loadedContext(), repoRoot: ROOT }
+  )
+  const of = (id) => found.filter((f) => new RegExp(`\\b${id}$`).test(f.target))
+  const self = of('X-1')
+  assert.equal(self.length, 1, JSON.stringify(self))
+  assert.equal(self[0].severity, 'warning')
+  assert.equal(self[0].category, 'self_sourced_value')
+  assert.match(
+    self[0].evidence,
+    /^value derived from the record itself: confirm at source/
+  )
+  assert.deepEqual(of('X-2'), [])
+  const none = of('X-3')
+  assert.ok(
+    none.some(
+      (f) => f.category === 'unsourced_value' && f.severity === 'error'
+    ),
+    JSON.stringify(none)
+  )
+  assert.ok(!none.some((f) => f.category === 'self_sourced_value'))
+})
+
+test('citation-check: a script finding id must exist with the same target', () => {
+  const found = checkWith(
+    [
+      citing('X-1', {
+        evidence: 'Builds on DC-001.',
+        sources: [
+          { name: 'composition-checks', id: 'DC-001', verification: 'verified' }
+        ]
+      }),
+      citing('X-2', { evidence: 'Builds on OS-002.' }),
+      citing('X-3', {
+        sources: [
+          { name: 'composition-checks', id: 'DC-999', verification: 'verified' }
+        ]
+      })
+    ],
+    loadedContext()
+  )
+  assert.ok(!found.some((f) => /X-1/.test(f.target)))
+  assert.ok(
+    found.some(
+      (f) =>
+        /X-2/.test(f.target) &&
+        f.field === 'findingIds' &&
+        f.severity === 'error' &&
+        /ing_other/.test(f.evidence)
+    )
+  )
+  assert.ok(
+    found.some(
+      (f) =>
+        /X-3/.test(f.target) &&
+        f.field === 'findingIds' &&
+        f.severity === 'error' &&
+        /not in the given script outputs/.test(f.evidence)
+    )
+  )
+})
+
+test('citation-check: finding ids without --findings give a warning, not an error', () => {
+  const found = checkWith([
+    citing('X-1', {
+      evidence: 'Confirms DC-001.',
+      sources: [
+        { name: 'composition-checks', id: 'DC-001', verification: 'verified' }
+      ]
+    })
+  ])
+  assert.deepEqual(
+    found.map((f) => [f.field, f.severity]),
+    [['findingIds', 'warning']]
+  )
+})
+
+test('citation-check: a finding with empty sources and no finding id fails', () => {
+  const found = checkWith([
+    citing('X-1', { evidence: 'From memory: beans are fibrous.' }),
+    citing('X-2', { evidence: 'Confirms DC-001.' })
+  ])
+  assert.ok(
+    found.some(
+      (f) =>
+        /X-1/.test(f.target) && f.field === 'sources' && f.severity === 'error'
+    )
+  )
+  assert.ok(!found.some((f) => /X-2/.test(f.target) && f.field === 'sources'))
+})
+
+test('citation-check: an id-less source still fails, and reports/ paths are not sources', () => {
+  const found = checkWith(
+    [
+      citing('X-1', {
+        evidence: 'Confirms DC-001.',
+        sources: [{ name: 'A table, from memory', verification: 'unverified' }]
+      }),
+      citing('X-2', {
+        sources: [
+          {
+            name: 'checks',
+            id: 'reports/checks.json',
+            verification: 'verified'
+          }
+        ]
+      })
+    ],
+    loadedContext()
+  )
+  assert.ok(
+    found.some(
+      (f) =>
+        /X-1/.test(f.target) &&
+        f.field === 'sources.id' &&
+        /neither/.test(f.evidence)
+    )
+  )
+  const report = found.filter((f) => /X-2/.test(f.target))
+  assert.equal(report.length, 1)
+  assert.match(report[0].recommendation, /finding ids/)
+})
+
+test('citation-check CLI: --input and --findings are repeatable', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-cli-'))
+  try {
+    const write = (name, value) => {
+      const file = path.join(dir, name)
+      fs.writeFileSync(file, JSON.stringify(value))
+      return file
+    }
+    const input = write('source.json', sourceDoc)
+    const checks = write('checks.json', {
+      findings: [scriptOutput.findings[0]]
+    })
+    const outliers = write('outliers.json', {
+      findings: [scriptOutput.findings[1]]
+    })
+    const reportFile = write('report.json', {
+      agent: 'x',
+      findings: [
+        citing('X-1', {
+          evidence: 'Builds on DC-001.',
+          sources: [
+            {
+              name: 'source',
+              id: 'additional-ingredients:ing_example',
+              verification: 'verified'
+            }
+          ]
+        })
+      ]
+    })
+    const args = [
+      reportFile,
+      '--input',
+      input,
+      '--findings',
+      checks,
+      '--findings',
+      outliers
+    ]
+    const result = run(SCRIPTS.citations, [...args, '--format', 'json'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(JSON.parse(result.stdout).summary.verdict, 'pass')
+    assert.equal(run(SCRIPTS.citations, [reportFile, '--input']).status, 2)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 function loadRecordsFrom(records) {
   return withTempJson(records, (file) => loadRecords(file))
+}
+
+// --out containment (R10, W4, D8). Each script runs by absolute path with a fresh mkdtemp
+// folder as its working directory, so reports/ is inside it and the repo is never touched.
+function listTree(dir) {
+  const entries = []
+  const walk = (current) => {
+    for (const name of fs.readdirSync(current).sort()) {
+      const full = path.join(current, name)
+      entries.push(path.relative(dir, full))
+      const stat = fs.lstatSync(full)
+      if (stat.isDirectory() && !stat.isSymbolicLink()) walk(full)
+    }
+  }
+  walk(dir)
+  return entries
+}
+
+const OUT_REPORT = [
+  '```json',
+  JSON.stringify({
+    agent: 'food-chemist',
+    promptVersion: '0.1.1',
+    scope: 't:1',
+    capabilities: { fileAccess: true, codeExecution: true, webAccess: false },
+    summary: { errors: 0, warnings: 0, info: 0, verdict: 'pass' },
+    findings: []
+  }),
+  '```'
+].join('\n')
+
+const OUT_SCRIPTS = [
+  ['composition-checks', SCRIPTS.checks, (input) => [input, '--no-fail']],
+  ['outlier-screen', SCRIPTS.outliers, (input) => [input]],
+  [
+    'citation-check',
+    SCRIPTS.citations,
+    (_input, report) => [report, '--no-fail']
+  ]
+]
+
+function withOutSandbox(fn) {
+  const base = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'skills-out-'))
+  )
+  const cwd = path.join(base, 'work')
+  const outside = path.join(base, 'outside')
+  const inputs = path.join(base, 'inputs')
+  for (const dir of [cwd, outside, inputs]) fs.mkdirSync(dir)
+  const input = path.join(inputs, 'records.json')
+  fs.writeFileSync(
+    input,
+    JSON.stringify([food('t:1', 'Test fruit, raw', clean)])
+  )
+  const report = path.join(inputs, 'report.md')
+  fs.writeFileSync(report, OUT_REPORT)
+  const runIn = (script, args) =>
+    spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf-8' })
+  try {
+    return fn({ cwd, outside, input, report, runIn })
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true })
+  }
+}
+
+for (const [name, script, baseArgs] of OUT_SCRIPTS) {
+  test(`${name}: --out under reports/ writes and creates missing folders`, () => {
+    withOutSandbox(({ cwd, input, report, runIn }) => {
+      const result = runIn(script, [
+        ...baseArgs(input, report),
+        '--format',
+        'json',
+        '--out',
+        'reports/sub/x.json'
+      ])
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stdout, '')
+      const written = JSON.parse(
+        fs.readFileSync(path.join(cwd, 'reports/sub/x.json'), 'utf-8')
+      )
+      assert.ok(written.summary)
+    })
+  })
+
+  test(`${name}: --out outside reports/ is refused with exit 2 and creates nothing`, () => {
+    withOutSandbox(({ cwd, outside, input, report, runIn }) => {
+      const refused = (out) => {
+        const before = listTree(cwd)
+        const outsideBefore = listTree(outside)
+        const result = runIn(script, [...baseArgs(input, report), '--out', out])
+        assert.equal(result.status, 2, `${out}: ${result.stderr}`)
+        assert.match(
+          result.stderr,
+          /write only inside <working directory>\/reports\//
+        )
+        assert.equal(result.stdout, '')
+        assert.deepEqual(listTree(cwd), before, `${out} created something`)
+        assert.deepEqual(
+          listTree(outside),
+          outsideBefore,
+          `${out} wrote outside`
+        )
+      }
+      refused('scripts/x.mjs')
+      refused('reports/../scripts/x.mjs')
+      refused('reports')
+      refused(path.join(outside, 'x.json'))
+      refused('x.json')
+      // Symlink escapes, with reports/ already present.
+      fs.mkdirSync(path.join(cwd, 'reports'))
+      fs.symlinkSync(outside, path.join(cwd, 'reports/link'))
+      refused('reports/link/x.json')
+      refused('reports/link/new/x.json')
+      fs.symlinkSync(
+        path.join(outside, 'dangling.json'),
+        path.join(cwd, 'reports/dangling.json')
+      )
+      refused('reports/dangling.json')
+      fs.writeFileSync(path.join(outside, 'target.json'), 'keep')
+      fs.symlinkSync(
+        path.join(outside, 'target.json'),
+        path.join(cwd, 'reports/file-link.json')
+      )
+      refused('reports/file-link.json')
+      assert.equal(
+        fs.readFileSync(path.join(outside, 'target.json'), 'utf-8'),
+        'keep'
+      )
+    })
+  })
+
+  test(`${name}: a reports/ folder that is a link out of the working directory is refused`, () => {
+    withOutSandbox(({ cwd, outside, input, report, runIn }) => {
+      fs.symlinkSync(outside, path.join(cwd, 'reports'))
+      const result = runIn(script, [
+        ...baseArgs(input, report),
+        '--out',
+        'reports/x.json'
+      ])
+      assert.equal(result.status, 2, result.stderr)
+      assert.deepEqual(listTree(outside), [])
+    })
+  })
 }

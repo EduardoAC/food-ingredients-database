@@ -44,7 +44,7 @@
       "why": "Low volume today; structured reasoning."
     },
     "qa-validator": {
-      "description": "Runs every deterministic gate (skill lock, composition checks, meal coverage, outliers, citation check, benchmark) on a change and decides release readiness.",
+      "description": "Runs every deterministic gate (skill lock, composition checks, meal coverage, outliers, citation check) on a change, checks the maintainer's benchmark result, and decides release readiness.",
       "model": "haiku",
       "tools": ["Read", "Grep", "Glob", "Bash"],
       "color": "red",

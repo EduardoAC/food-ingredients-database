@@ -26,8 +26,12 @@ node skills/composition-checks/scripts/check-records.mjs <input> --format json -
 ```
 
 `<input>` is a store directory (`database/fdc`), a shard or any JSON array of records, or the
-tracked source (`database/sources/additional-ingredients.json`). Add `--out <file>` to write
-the report to a file. Without `--no-fail` the exit code is 1 when any error is found.
+tracked source (`database/sources/additional-ingredients.json`). Without `--no-fail` the exit
+code is 1 when any error is found.
+
+`--out <file>` writes the report to a file instead of stdout. The path must resolve inside
+`reports/` under the working directory (no `..`, no link out); missing folders there are
+created. Any other path is refused with exit 2, and nothing is written.
 
 ## What it checks
 

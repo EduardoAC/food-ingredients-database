@@ -30,8 +30,10 @@ reference them by path; nothing here is installed globally or loaded from anywhe
 - **Original work.** Skills are written in our own words. Third-party skills may inspire a
   design but are never copied; record what was reviewed in `third_party/PROVENANCE.md` and
   the skill's `inspiredBy` entry in the lock.
-- **Scripts read their input path and write only to stdout or `--out`.** They never change
-  data files.
+- **Scripts read their input path and write only to stdout or to `--out` under `reports/`.**
+  `--out` must resolve inside `<working directory>/reports/` after following links, or the
+  script exits 2 and writes nothing (composition-checks' `resolveOutPath`, shared by the
+  others). They never change data files.
 - **No benchmark cases as examples.** Examples here must not use the foods in
   `evaluation/benchmark/answer-key.json`.
 - Tests live in `tests/skills/`, not in the skill folders (`npm run test:skills`).

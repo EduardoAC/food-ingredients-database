@@ -1,0 +1,143 @@
+{
+  "workflow": {
+    "id": "data-change",
+    "version": "1.0.0"
+  },
+  "flags": {
+    "nutrientsChanged": true,
+    "zerosChanged": false,
+    "namesOrTagsChanged": false,
+    "compositesInvolved": false,
+    "newSource": false
+  },
+  "steps": [
+    {
+      "id": "run-scripts",
+      "kind": "script",
+      "status": "pending",
+      "skills": ["composition-checks", "outlier-screen"],
+      "inputs": ["database/sources/additional-ingredients.json"],
+      "after": [],
+      "outputs": [
+        "reports/runs/{run}/scripts/composition-checks.json",
+        "reports/runs/{run}/scripts/outlier-screen.json"
+      ],
+      "commands": [
+        "node skills/composition-checks/scripts/check-records.mjs database/sources/additional-ingredients.json --format json --no-fail --out reports/runs/{run}/scripts/composition-checks.json",
+        "node skills/outlier-screen/scripts/outlier-screen.mjs database/sources/additional-ingredients.json --format json --out reports/runs/{run}/scripts/outlier-screen.json"
+      ]
+    },
+    {
+      "id": "food-chemist",
+      "kind": "agent",
+      "status": "pending",
+      "agent": "food-chemist",
+      "skills": ["composition-checks", "outlier-screen"],
+      "inputs": [
+        "database/sources/additional-ingredients.json",
+        "reports/runs/{run}/scripts/composition-checks.json",
+        "reports/runs/{run}/scripts/outlier-screen.json"
+      ],
+      "after": ["run-scripts"],
+      "report": "reports/runs/{run}/food-chemist.md",
+      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output; don't rerun the scripts. Return the report in the shared output contract as your final message.",
+      "completion": "node scripts/workflow.mjs check {run} food-chemist reports/runs/{run}/food-chemist.md"
+    },
+    {
+      "id": "nutrition-scientist",
+      "kind": "agent",
+      "status": "pending",
+      "agent": "nutrition-scientist",
+      "parallelGroup": "review",
+      "skills": ["composition-checks"],
+      "inputs": [
+        "database/sources/additional-ingredients.json",
+        "reports/runs/{run}/scripts/composition-checks.json",
+        "reports/runs/{run}/scripts/outlier-screen.json",
+        "reports/runs/{run}/food-chemist.md"
+      ],
+      "after": ["run-scripts", "food-chemist"],
+      "report": "reports/runs/{run}/nutrition-scientist.md",
+      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
+      "completion": "node scripts/workflow.mjs check {run} nutrition-scientist reports/runs/{run}/nutrition-scientist.md"
+    },
+    {
+      "id": "dietitian",
+      "kind": "agent",
+      "status": "skipped",
+      "reason": "when \"namesOrTagsChanged || zerosChanged\" is false",
+      "agent": "dietitian",
+      "parallelGroup": "review",
+      "skills": ["composition-checks"],
+      "inputs": [
+        "database/sources/additional-ingredients.json",
+        "reports/runs/{run}/scripts/composition-checks.json",
+        "reports/runs/{run}/scripts/outlier-screen.json",
+        "reports/runs/{run}/food-chemist.md"
+      ],
+      "after": ["run-scripts", "food-chemist"],
+      "report": "reports/runs/{run}/dietitian.md",
+      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
+      "completion": "node scripts/workflow.mjs check {run} dietitian reports/runs/{run}/dietitian.md"
+    },
+    {
+      "id": "formulation-scientist",
+      "kind": "agent",
+      "status": "skipped",
+      "reason": "when \"compositesInvolved\" is false",
+      "agent": "formulation-scientist",
+      "parallelGroup": "review",
+      "skills": ["composition-checks"],
+      "inputs": [
+        "database/sources/additional-ingredients.json",
+        "reports/runs/{run}/scripts/composition-checks.json",
+        "reports/runs/{run}/scripts/outlier-screen.json",
+        "reports/runs/{run}/food-chemist.md"
+      ],
+      "after": ["run-scripts", "food-chemist"],
+      "report": "reports/runs/{run}/formulation-scientist.md",
+      "brief": "Review the composite records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
+      "completion": "node scripts/workflow.mjs check {run} formulation-scientist reports/runs/{run}/formulation-scientist.md"
+    },
+    {
+      "id": "check",
+      "kind": "check",
+      "status": "pending",
+      "skills": [],
+      "inputs": [
+        "reports/runs/{run}/food-chemist.md",
+        "reports/runs/{run}/nutrition-scientist.md"
+      ],
+      "after": [
+        "food-chemist",
+        "nutrition-scientist",
+        "dietitian",
+        "formulation-scientist"
+      ],
+      "completion": "every agent step that runs has a passing check"
+    },
+    {
+      "id": "gates",
+      "kind": "gate",
+      "status": "pending",
+      "skills": [],
+      "inputs": ["reports/runs/{run}/run.json"],
+      "after": ["check"],
+      "output": "reports/runs/{run}/gates.json",
+      "completion": "node scripts/workflow.mjs gates {run}"
+    },
+    {
+      "id": "sync",
+      "kind": "maintainer",
+      "status": "pending",
+      "skills": [],
+      "inputs": ["reports/runs/{run}/gates.json"],
+      "after": ["gates"],
+      "brief": "Maintainer only, after gates say ready: re-import the source through the sync flow (npm run sync:foods -- --provider additional-ingredients --throttleMs 0), review the diff, then record it with node scripts/workflow.mjs confirm <run> sync --by <name>.",
+      "completion": "node scripts/workflow.mjs confirm {run} sync --by <name>"
+    }
+  ],
+  "parallelGroups": {
+    "review": ["nutrition-scientist"]
+  }
+}

@@ -4,7 +4,8 @@
  *
  * Deterministic quality checks for food records. The agents run this first and build on its
  * output instead of doing the arithmetic themselves. No dependencies, Node 18+, no network,
- * no environment variables; it reads the input path and writes only to stdout or --out.
+ * no environment variables; it reads the input path and writes only to stdout or to --out,
+ * which must resolve inside <working directory>/reports/ (missing folders there are created).
  *
  * Usage:
  *   node skills/composition-checks/scripts/check-records.mjs <input> [--format json|text] [--out <file>] [--no-fail]
@@ -14,7 +15,8 @@
  *   - a shard file or any JSON array of stored records (StoredFoodItem or FoodRecord shape)
  *   - the tracked source document (database/sources/additional-ingredients.json)
  *
- * Exit code: 1 if any error was found (unless --no-fail), 2 for bad input, else 0.
+ * Exit code: 1 if any error was found (unless --no-fail), 2 for bad input or a refused --out,
+ * else 0.
  *
  * Energy thresholds mirror validateAdditionalIngredientSourceDocument in
  * src/sync/additionalIngredientsSource.ts (15 % and 35 % of the stated energy, with 10 and
@@ -27,7 +29,64 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export const TOOL_VERSION = '1.0.0'
+export const TOOL_VERSION = '1.1.0'
+
+/**
+ * Skill scripts write only under <working directory>/reports/. Resolves `out` against `cwd`
+ * and returns the real path to write, or throws. The nearest existing ancestor of the target
+ * is resolved with realpath, so `..` and symlinks (dangling ones too) can't lead outside.
+ * `reports` itself must be a real folder of the working directory, not a link elsewhere.
+ * Shared with outlier-screen and citation-check.
+ */
+export function resolveOutPath(out, cwd = process.cwd()) {
+  const refuse = (why) =>
+    new Error(
+      `--out ${JSON.stringify(out)} refused: skill scripts write only inside <working directory>/reports/ (${why}).`
+    )
+  if (typeof out !== 'string' || out === '') throw refuse('no path given')
+  const root = path.join(fs.realpathSync(cwd), 'reports')
+  const target = path.resolve(cwd, out)
+  let existing = target
+  const missing = []
+  for (;;) {
+    let stat
+    try {
+      stat = fs.lstatSync(existing)
+    } catch {
+      stat = null
+    }
+    if (stat) break
+    const parent = path.dirname(existing)
+    if (parent === existing) throw refuse('no existing folder above it')
+    missing.unshift(path.basename(existing))
+    existing = parent
+  }
+  let real
+  try {
+    real = fs.realpathSync(existing)
+  } catch {
+    throw refuse('it goes through a broken link')
+  }
+  const resolved = path.join(real, ...missing)
+  const relative = path.relative(root, resolved)
+  if (
+    relative === '' ||
+    relative.startsWith('..') ||
+    path.isAbsolute(relative)
+  ) {
+    throw refuse('it resolves outside reports/')
+  }
+  if (missing.length === 0 && !fs.statSync(resolved).isFile()) {
+    throw refuse('it is not a file')
+  }
+  return resolved
+}
+
+/** Writes `text` to a path from resolveOutPath, creating missing folders under reports/. */
+export function writeOut(resolved, text) {
+  fs.mkdirSync(path.dirname(resolved), { recursive: true })
+  fs.writeFileSync(resolved, text)
+}
 
 const N = {
   protein: '203',
@@ -1056,11 +1115,20 @@ function main(argv) {
   const input = args.find(
     (arg, index) => !arg.startsWith('--') && !valueIndexes.has(index)
   )
+  const usage =
+    'Usage: node skills/composition-checks/scripts/check-records.mjs <input> [--format json|text] [--out <file>] [--no-fail]'
   if (!input) {
-    console.error(
-      'Usage: node skills/composition-checks/scripts/check-records.mjs <input> [--format json|text] [--out <file>] [--no-fail]'
-    )
+    console.error(usage)
     return 2
+  }
+  let outPath
+  if (args.includes('--out')) {
+    try {
+      outPath = resolveOutPath(option('--out'))
+    } catch (error) {
+      console.error(`${error.message}\n${usage}`)
+      return 2
+    }
   }
   let report
   try {
@@ -1072,8 +1140,7 @@ function main(argv) {
   const format = option('--format') ?? 'text'
   const output =
     format === 'json' ? JSON.stringify(report, null, 2) : formatText(report)
-  const out = option('--out')
-  if (out) fs.writeFileSync(out, `${output}\n`)
+  if (outPath) writeOut(outPath, `${output}\n`)
   else console.log(output)
   return report.summary.errors > 0 && !args.includes('--no-fail') ? 1 : 0
 }

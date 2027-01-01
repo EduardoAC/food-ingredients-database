@@ -47,6 +47,20 @@ const COLORS = new Set([
   'cyan'
 ])
 const DENIED_TOOLS = ['WebFetch', 'WebSearch']
+/**
+ * PreToolUse write guard for agents that hold Edit or Write (R10, D7). Only exit 2 blocks a
+ * PreToolUse call, so `|| exit 2` makes a missing script, a crash or an unset variable block too.
+ */
+export const GUARD_HOOK_COMMAND =
+  'node "$CLAUDE_PROJECT_DIR/scripts/guard-writes.mjs" || exit 2'
+export const GUARD_HOOK_LINES = [
+  'hooks:',
+  '  PreToolUse:',
+  "    - matcher: 'Edit|Write'",
+  '      hooks:',
+  '        - type: command',
+  `          command: '${GUARD_HOOK_COMMAND}'`
+]
 const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const SKILL_REF = /skills\/([a-z0-9-]+)\/SKILL\.md/g
 const ALLOWED_TOOL_RULE =
@@ -211,6 +225,7 @@ export function renderAgent(id, agent, sourceText, prefix, skillsInConfig) {
     lines.push('skills:', ...skills.map((name) => `  - ${prefix}${name}`))
   lines.push('omitClaudeMd: true')
   if (agent.color) lines.push(`color: ${agent.color}`)
+  if (canEdit) lines.push(...GUARD_HOOK_LINES)
   lines.push('---', '')
   lines.push(header([`agents/${id}.md`, CONFIG_PATH]), '')
   lines.push(
@@ -228,7 +243,10 @@ export function renderAgent(id, agent, sourceText, prefix, skillsInConfig) {
   )
   if (canEdit) {
     lines.push(
-      '> - You can edit files, but your envelope still limits you to proposed changes to `database/sources/*.json` on a branch the maintainer created. Never touch `database/fdc/` or `src/`.'
+      '> - You can edit files, but your envelope still limits you to proposed changes to `database/sources/*.json` on a branch the maintainer created. Never touch `database/fdc/` or `src/`. A `PreToolUse` hook (`scripts/guard-writes.mjs`) blocks any `Edit` or `Write` outside `database/sources/*.json`.'
+    )
+    lines.push(
+      '> - That hook runs only in a **trusted** folder. In an untrusted folder nothing but your envelope stops an edit elsewhere, so there you (and whoever runs you) should use the default permission mode, where every edit asks first. If you are asked to run in `acceptEdits`, auto or bypass mode in an untrusted folder, say so before editing.'
     )
   } else {
     lines.push(

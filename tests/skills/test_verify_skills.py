@@ -306,5 +306,74 @@ class VerifySkillsTest(unittest.TestCase):
         self.assertEqual(self.problems(), [])
 
 
+    def lock_workflow_code(self):
+        os.makedirs("scripts", exist_ok=True)
+        os.makedirs("workflows", exist_ok=True)
+        self.write("scripts/workflow.mjs", SCRIPT)
+        self.write("workflows/workflows.json", '{"version": 1, "workflows": []}\n')
+        self.lock["workflowCode"] = {
+            "scripts/workflow.mjs": sha(SCRIPT),
+            "workflows/workflows.json": sha('{"version": 1, "workflows": []}\n'),
+        }
+        self.save_lock()
+        self.assertClean()
+
+    def test_workflow_code_unlocked_fails(self):
+        os.makedirs("scripts")
+        self.write("scripts/guard-writes.mjs", SCRIPT)
+        self.assertProblem("unknown file (not in the lock, workflowCode): scripts/guard-writes.mjs")
+
+    def test_editing_a_locked_workflow_file_fails(self):
+        self.lock_workflow_code()
+        self.write("scripts/workflow.mjs", SCRIPT + "// changed\n")
+        self.assertProblem("hash mismatch (workflowCode): scripts/workflow.mjs")
+        self.write("workflows/workflows.json", '{"version": 2}\n')
+        self.assertProblem("hash mismatch (workflowCode): workflows/workflows.json")
+
+    def test_deleting_a_locked_workflow_file_fails(self):
+        self.lock_workflow_code()
+        os.remove("scripts/workflow.mjs")
+        self.assertProblem("missing locked file (workflowCode): scripts/workflow.mjs")
+
+    def test_adding_an_unlisted_workflows_file_fails(self):
+        self.lock_workflow_code()
+        self.write("workflows/x.json", "{}\n")
+        self.assertProblem("unknown file (not in the lock, workflowCode): workflows/x.json")
+        self.write("workflows/run.sh", "echo\n")
+        self.assertProblem("file type not allowed under workflows/: workflows/run.sh")
+
+    def test_workflow_code_irregular_entries_and_hidden_unicode_fail(self):
+        self.lock_workflow_code()
+        os.symlink("workflows.json", "workflows/link.json")
+        self.assertProblem("symlink not allowed under workflows/: workflows/link.json")
+        os.remove("workflows/link.json")
+        self.write("workflows/workflows.json", '{"version": 1, "workflows": []}\u202e\n')
+        self.assertProblem("hidden or bidirectional Unicode in workflows/workflows.json")
+
+    def test_other_scripts_cannot_hide_in_workflow_code(self):
+        self.lock_workflow_code()
+        self.lock["workflowCode"]["scripts/other.mjs"] = sha(SCRIPT)
+        self.save_lock()
+        self.assertProblem("not workflow code, but listed in workflowCode: scripts/other.mjs")
+
+    def test_rehash_keeps_and_updates_workflow_code(self):
+        self.lock_workflow_code()
+        self.write("scripts/workflow.mjs", SCRIPT + "// reviewed change\n")
+        self.write("workflows/AGENTS.md", "# Workflows\n")
+        changed = verify_skills.rehash(verify_skills.load_lock())
+        self.assertIn("workflowCode", changed)
+        lock = verify_skills.load_lock()
+        self.assertEqual(lock["workflowCode"], {
+            "scripts/workflow.mjs": sha(SCRIPT + "// reviewed change\n"),
+            "workflows/AGENTS.md": sha("# Workflows\n"),
+            "workflows/workflows.json": sha('{"version": 1, "workflows": []}\n'),
+        })
+        self.assertEqual(lock["skills"], self.lock["skills"])
+        self.assertEqual(self.problems(), [])
+        # A second rehash keeps the section as it is.
+        self.assertNotIn("workflowCode", verify_skills.rehash(verify_skills.load_lock()))
+        self.assertEqual(verify_skills.load_lock()["workflowCode"], lock["workflowCode"])
+
+
 if __name__ == "__main__":
     unittest.main()

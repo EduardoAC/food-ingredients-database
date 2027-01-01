@@ -39,6 +39,9 @@ jobs:
       - name: Check Claude Code wrappers
         run: npm run check:claude
 
+      - name: Check workflow definitions
+        run: npm run check:workflows
+
       - name: Test skill scripts
         run: npm run test:skills
 

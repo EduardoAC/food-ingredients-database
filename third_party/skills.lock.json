@@ -133,14 +133,14 @@
       "origin": "original",
       "inspiredBy": [],
       "license": "Apache-2.0",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "reviewed": "2027-01-01",
       "network": "none",
       "dependencies": [],
       "runtime": "node>=18",
       "files": {
-        "SKILL.md": "d6ecd92c70f24a3319d1e1de9c1426ce2a840cb94b56c12c9ad8c73705561d9a",
-        "scripts/check-records.mjs": "67431e56ffd3646c093c16150c9d656dad6856cbc16b38efbf1b4c344b354ebc"
+        "SKILL.md": "82b027d3a2c5c2e9a3109d358c668aae6daba9735510d1b5518431a33969b025",
+        "scripts/check-records.mjs": "5b53ffaad7dc09eeb2586e7f67501183fb331381926e501c941cb3ff311bb49a"
       }
     },
     "outlier-screen": {
@@ -150,7 +150,7 @@
         "kdense-agents"
       ],
       "license": "Apache-2.0",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "reviewed": "2027-01-01",
       "network": "none",
       "dependencies": [],
@@ -159,8 +159,8 @@
       ],
       "runtime": "node>=18",
       "files": {
-        "SKILL.md": "9fb0bab0a91a23b222e3f34edeba76db07bd214511272a0a954d159740891b01",
-        "scripts/outlier-screen.mjs": "5ffc823507ec5d7dfa3ed120997df011bc372487d02ddf88c0e5df449119c520"
+        "SKILL.md": "8eefecdce1d79252082662be7777438c4df86fb430c618bfac044785067d66e7",
+        "scripts/outlier-screen.mjs": "86daf32f1109a4ee7f35eeaaf63004868fba19b5f078fe1f4756b37c67f79ab8"
       }
     },
     "citation-check": {
@@ -169,14 +169,17 @@
         "pangenome-food"
       ],
       "license": "Apache-2.0",
-      "version": "1.0.0",
+      "version": "1.2.1",
       "reviewed": "2027-01-01",
       "network": "none",
       "dependencies": [],
+      "requiresSkills": [
+        "composition-checks"
+      ],
       "runtime": "node>=18",
       "files": {
-        "SKILL.md": "097bdc76edba30d2a989f5e0075c857406f66a5bd6706817f8771348aa558550",
-        "scripts/check-citations.mjs": "af23d5be5b60cdfbc1534f286246d8909aad92a972344d5af8236a39fa6f1d98"
+        "SKILL.md": "9b85ce6449cbc18301a3e6d4c0915101c9c3e50d423934b06c7eea2322d4f0e3",
+        "scripts/check-citations.mjs": "7b730de3b8568caadd0cb8d6679736ae0835e04a2f38379e088d8953eb4dcbe9"
       }
     },
     "evidence-grading": {
@@ -213,7 +216,7 @@
   },
   "agents": {
     "agents/data-curator.md": {
-      "sha256": "524d67dac41d65044a8fdbbe00063b088ba4cfafd55ef86dff3bf251bbdaa019",
+      "sha256": "ebfd7d77c4e99c7e44aab7fd773fe7fc67152d78ad07ad00f401fb0facda40c5",
       "skills": [
         "composition-checks",
         "outlier-screen",
@@ -221,13 +224,13 @@
       ]
     },
     "agents/dietitian.md": {
-      "sha256": "fe380f3eff41bb23bad2577cdc226c3179f5d8955ca3f42ed4b6cc1819e2f177",
+      "sha256": "09a502312c9a15eae825d3bd6f5ff9dcffb05ede0a9c7ccf1703071cd32c0a6c",
       "skills": [
         "composition-checks"
       ]
     },
     "agents/food-chemist.md": {
-      "sha256": "f5ed67a18aa85481881c550b31c6014a644fd4791fcf58630a1774bd5c9fb532",
+      "sha256": "c60c5d18e7d587111709dae6f989d570ceea636123a04a140991f1364e90da82",
       "skills": [
         "composition-checks",
         "outlier-screen",
@@ -235,21 +238,21 @@
       ]
     },
     "agents/formulation-scientist.md": {
-      "sha256": "c2352297f774f36e2fbba4d094c231fa5c8e46866ed96a726fb5fda2e266f2e3",
+      "sha256": "26ba777b099804145adfa1901bec321044bed5153730a5790db8e4b66e273c8d",
       "skills": [
         "composition-checks",
         "source-review"
       ]
     },
     "agents/nutrition-scientist.md": {
-      "sha256": "4a8cf15b883a17122c5de7ad2067a0faae12b58988aa22b9dc383961afaaf7c8",
+      "sha256": "e1f8af75c405058815336ebbdaa0ee13983262bc305cc1a2af10bf567bdb01e0",
       "skills": [
         "composition-checks",
         "evidence-grading"
       ]
     },
     "agents/qa-validator.md": {
-      "sha256": "37d85f6e5da56ec9e2d618ff7f8f879e7cd5caba06bd286fcd26f69055268863",
+      "sha256": "12ce0bc8f3f80fcc90cdc7a33f72b03f0a727437019eb1b2fe60930a42a37879",
       "skills": [
         "citation-check",
         "composition-checks",
@@ -258,7 +261,15 @@
     }
   },
   "guides": {
-    "agents/AGENTS.md": "fa77a634c4f0c4c2fa82fff086876034c032983d2c80c0ced1c550b4fa49fcd4",
-    "skills/AGENTS.md": "c59d475ed2effa2b6e6b52f56a13d2430cc54549f9292d320572d72af8acf95d"
+    "agents/AGENTS.md": "4413242f81dee5d70269d5440d812de534365b107bc277f91bad588f70dcc28e",
+    "skills/AGENTS.md": "bb8aeb3e660f713eec6d7cbf7ea4dd7a14cab4ff24723fd9b3e779f645836dd9"
+  },
+  "workflowCode": {
+    "scripts/check-workflows.mjs": "cd8ca162a2dff58d2e2813cff71e716e09890fbe4f240b08bb20bd938bf1f116",
+    "scripts/guard-writes.mjs": "6cecd2d3600034a5beeedcd7a10f9a15ea7893ddd98b5c123516f08dc92ad260",
+    "scripts/route-change.mjs": "014330c36aa4cc36beedddb9df34408685c4e9f1e27abde1f2453604a8f57d60",
+    "scripts/workflow.mjs": "966816b269789a5e4d2b80ae9c3b94f89edb34b4c6f4400f1df9ae55f552a4ea",
+    "workflows/AGENTS.md": "1853a3a8d686ad2601d2dbf4fc37654dbc69b175d03fe869622101b013675b81",
+    "workflows/workflows.json": "965cabca34505aba00e62f800b0ec794bd615ec79671e674a380ed8df808a8e9"
   }
 }

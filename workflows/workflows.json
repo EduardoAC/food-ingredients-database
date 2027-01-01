@@ -1,0 +1,118 @@
+{
+  "$comment": "Workflow definitions (REQUIREMENTS.md R1). Read workflows/AGENTS.md first. Checked by npm run check:workflows and locked in third_party/skills.lock.json (workflowCode). {run} in a path is the run directory's id.",
+  "version": 1,
+  "workflows": [
+    {
+      "id": "data-change",
+      "version": "1.0.0",
+      "description": "A change to a tracked source file in database/sources/: run the skill scripts, the food-chemist and the review agents the change needs, check every report, decide the gates, and leave the sync to the maintainer.",
+      "trigger": {
+        "paths": ["database/sources/*.json"],
+        "statuses": ["A", "M"]
+      },
+      "flags": [
+        "nutrientsChanged",
+        "zerosChanged",
+        "namesOrTagsChanged",
+        "compositesInvolved",
+        "newSource"
+      ],
+      "stopOn": "any-failure",
+      "budget": { "agentRuns": 4, "hookRetries": 4 },
+      "hookMode": "record",
+      "steps": [
+        {
+          "id": "run-scripts",
+          "kind": "script",
+          "skills": ["composition-checks", "outlier-screen"],
+          "inputs": ["database/sources/additional-ingredients.json"],
+          "output": "reports/runs/{run}/scripts/",
+          "brief": "Run composition-checks and outlier-screen on the source file; node scripts/workflow.mjs run-scripts does this and records the output hashes."
+        },
+        {
+          "id": "food-chemist",
+          "kind": "agent",
+          "agent": "food-chemist",
+          "skills": ["composition-checks", "outlier-screen"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "run-scripts"
+          ],
+          "output": "reports/runs/{run}/food-chemist.md",
+          "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output; don't rerun the scripts. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "nutrition-scientist",
+          "kind": "agent",
+          "agent": "nutrition-scientist",
+          "skills": ["composition-checks"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "run-scripts",
+            "food-chemist"
+          ],
+          "output": "reports/runs/{run}/nutrition-scientist.md",
+          "when": "nutrientsChanged || zerosChanged",
+          "parallelGroup": "review",
+          "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "dietitian",
+          "kind": "agent",
+          "agent": "dietitian",
+          "skills": ["composition-checks"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "run-scripts",
+            "food-chemist"
+          ],
+          "output": "reports/runs/{run}/dietitian.md",
+          "when": "namesOrTagsChanged || zerosChanged",
+          "parallelGroup": "review",
+          "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "formulation-scientist",
+          "kind": "agent",
+          "agent": "formulation-scientist",
+          "skills": ["composition-checks"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "run-scripts",
+            "food-chemist"
+          ],
+          "output": "reports/runs/{run}/formulation-scientist.md",
+          "when": "compositesInvolved",
+          "parallelGroup": "review",
+          "brief": "Review the composite records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "check",
+          "kind": "check",
+          "inputs": [
+            "food-chemist",
+            "nutrition-scientist",
+            "dietitian",
+            "formulation-scientist"
+          ],
+          "output": "reports/runs/{run}/run.json",
+          "brief": "Check every agent report with node scripts/workflow.mjs check <run> <step> <report>: contract, citations, agent and version, cited script findings, input hashes."
+        },
+        {
+          "id": "gates",
+          "kind": "gate",
+          "inputs": ["check"],
+          "output": "reports/runs/{run}/gates.json",
+          "brief": "Decide readiness with node scripts/workflow.mjs gates <run>."
+        },
+        {
+          "id": "sync",
+          "kind": "maintainer",
+          "inputs": ["gates"],
+          "output": "reports/runs/{run}/run.json",
+          "brief": "Maintainer only, after gates say ready: re-import the source through the sync flow (npm run sync:foods -- --provider additional-ingredients --throttleMs 0), review the diff, then record it with node scripts/workflow.mjs confirm <run> sync --by <name>."
+        }
+      ]
+    }
+  ]
+}
