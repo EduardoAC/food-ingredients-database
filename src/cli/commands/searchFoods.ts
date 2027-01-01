@@ -15,7 +15,8 @@ interface SearchFlags {
 export const searchFoodsCommand = buildCommand<SearchFlags, [], CliContext>({
   docs: {
     brief: 'Search the local food database',
-    fullDescription: 'Queries the synced food data stored on disk, matching by description, tags, or nutrient metadata.'
+    fullDescription:
+      'Queries the synced food data stored on disk, matching by description, tags, or nutrient metadata.'
   },
   parameters: {
     flags: {
@@ -82,7 +83,7 @@ export const searchFoodsCommand = buildCommand<SearchFlags, [], CliContext>({
       nutrientNumber: flags.nutrientNumber,
       nutrientName: flags.nutrientName,
       includeAll,
-      maxResults: includeAll ? undefined : flags.limit ?? 10
+      maxResults: includeAll ? undefined : (flags.limit ?? 10)
     })
 
     if (flags.json) {
@@ -96,10 +97,16 @@ export const searchFoodsCommand = buildCommand<SearchFlags, [], CliContext>({
     }
 
     for (const food of results) {
-      const identity = food.externalId ? `${food.provider}:${food.externalId}` : food.id
+      const identity = food.externalId
+        ? `${food.provider}:${food.externalId}`
+        : food.id
       this.logger.log(
         `[cli] ${food.description} [${identity}] — ${food.foodNutrients
-          .map((nutrient) => `${nutrient.name}: ${nutrient.amount}${nutrient.unitName}`)
+          .map((nutrient) =>
+            nutrient.amount === null
+              ? `${nutrient.name}: unknown`
+              : `${nutrient.name}: ${nutrient.amount}${nutrient.unitName}`
+          )
           .slice(0, 3)
           .join(', ')}${food.foodNutrients.length > 3 ? ', …' : ''}`
       )

@@ -4,6 +4,7 @@ import typescript from '@rollup/plugin-typescript'
 import resolve from '@rollup/plugin-node-resolve'
 import terser from '@rollup/plugin-terser'
 import json from '@rollup/plugin-json'
+import dts from 'rollup-plugin-dts'
 
 const shouldMinify = process.env.BUILD_MINIFY !== 'false'
 
@@ -17,7 +18,6 @@ function createSharedPlugins() {
     typescript({
       tsconfig: './tsconfig.json'
     }),
-    terser(),
     ...createMinifyPlugins()
   ]
 }
@@ -50,7 +50,7 @@ export default defineConfig([
         sourcemap: true
       },
       {
-        file: 'dist/index.js',
+        file: 'dist/index.cjs',
         format: 'cjs',
         sourcemap: true
       },
@@ -91,13 +91,10 @@ export default defineConfig([
     ],
     plugins: [...createSharedPlugins()],
     external: ['@stricli/core']
+  },
+  {
+    input: 'src/index.ts',
+    output: [{ file: 'dist/index.d.ts', format: 'es' }],
+    plugins: [json(), dts({ tsconfig: './tsconfig.json' })]
   }
-  // {
-  //   input: "dist/types/index.d.ts",
-  //   output: [{ file: "dist/index.d.ts", format: "es" }],
-  //   plugins: [
-  //     dts(),
-  //     del({ hook: "buildEnd", targets: "dist/types", verbose: true }),
-  //   ],
-  // },
 ])

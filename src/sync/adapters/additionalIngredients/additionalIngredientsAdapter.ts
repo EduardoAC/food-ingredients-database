@@ -34,7 +34,8 @@ export class AdditionalIngredientsDataSourceAdapter
 
     return {
       foods: createAdditionalIngredientFoodRecords(
-        source.validation.ingredientIndex.values()
+        source.validation.ingredientIndex.values(),
+        source.document.meta
       ),
       hasMore: false,
       lastExternalId: source.sourceHash

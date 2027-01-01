@@ -89,7 +89,7 @@ function mapNutrient(nutrient: AbridgedFoodNutrient): NutrientRecord {
       nutrientNumber !== undefined ? nutrientNumber.toString() : undefined,
     name: nutrient.name ?? 'Unknown',
     unitName: nutrient.unitName ?? 'unit',
-    value: nutrient.amount ?? 0
+    value: nutrient.amount ?? null
   }
 }
 

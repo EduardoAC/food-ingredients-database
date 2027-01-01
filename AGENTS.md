@@ -10,10 +10,14 @@ Claude Code reads the same instructions; edit this file, not that one.
 and nutrient data from providers (USDA FoodData Central, plus a repo-tracked ingredient
 source) into a local, Git-friendly sharded JSON store, and exposes loaders and search over it.
 
-**Direction:** turn it into a robust ingredient database that can be used as **training
-data**: every value traceable to a source, missing values never disguised as zero, units
-and nutrient conventions explicit, deterministic versioned exports. The gaps between
-today and that goal are in [docs/context/training-dataset-roadmap.md](docs/context/training-dataset-roadmap.md).
+**Direction:** one commercial-safe package with every basic food ingredient and its
+nutrients per 100 g (core 8 guaranteed, full panel where sources have it). It is seeded from
+permissive sources (USDA FDC Foundation and SR Legacy, UK CoFID) and then curated in this repo as
+the source of truth. Apps filter it by group, tags and nutrient ranges. Shipping: a curated
+core bundled in the JS plus the full dataset as a SQLite file in the same package. Products and
+recipes are separate areas, added later. Every value traceable to a source, missing values never
+disguised as zero: the same rules make it usable as **training data**
+([docs/context/training-dataset-roadmap.md](docs/context/training-dataset-roadmap.md)).
 
 ## Context map
 
@@ -42,7 +46,7 @@ disagree with `docs/context/`, `docs/context/` wins.
 ## Commands
 
 ```bash
-npm test                      # Vitest (25 tests, MSW mocks the FDC API; no key needed)
+npm test                      # Vitest (39 tests, MSW mocks the FDC API; no key needed)
 npm run typecheck             # tsc --noEmit
 npm run lint                  # ESLint over ts/js/json/md
 npm run build                 # regenerates src/local/bundledShards.ts, then Rollup
@@ -76,10 +80,14 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
   (`cli.ts` for the `food-ingredients` bin, `syncFoods.ts` for `dist/syncFoods.esm.js`). A
   "run if executed directly" check inside a library module fires for every bundle that includes
   it, because bundled modules share one `import.meta.url`.
-- **A stored `amount` of `0` can mean "missing".** The FDC mapper defaults absent amounts to 0.
-  Don't treat zeros as measured values in anything training-related.
-- **The bundle has ~20 KB of headroom.** All shards are bundled into the JS, so adding foods
-  grows the bundle and will trip `check:bundle`.
+- **Unknown is `null`, never `0`.** Nutrient amounts are `number | null`. Don't add defaults
+  that turn a missing value into a number. The Abalone record predates this, so its zeros may
+  still mean "unknown".
+- **Ids are `<provider>:<externalId>`** (`fdc:2706337`, `additional-ingredients:ing_apple`).
+  Meal fixtures and apps may still use bare tracked ids (`ing_apple`): resolve them with
+  `toAdditionalIngredientFoodId` or `findFoodById`.
+- **All shards are bundled into the JS.** The bundle is ~100 KB today, but a large import grows
+  it; the 800 KB `check:bundle` cap still applies.
 - New public exports go through `src/index.ts`; public API changes need a Conventional
   Commit (semantic-release derives the version and CHANGELOG).
 - Keep the package database-agnostic: new persistence goes behind `LocalDatabaseAdapter`,

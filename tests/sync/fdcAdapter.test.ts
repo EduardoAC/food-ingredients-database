@@ -136,3 +136,31 @@ describe('FDC adapter paging', () => {
     ).rejects.toThrow(FdcPagingLimitError)
   })
 })
+
+describe('FDC adapter nutrient mapping', () => {
+  test('keeps a missing amount as null instead of a measured-looking zero', async () => {
+    server.use(
+      http.get(LIST_URL, () =>
+        HttpResponse.json([
+          {
+            fdcId: 11,
+            description: 'Food 11',
+            dataType: 'Foundation',
+            foodNutrients: [
+              { number: '208', name: 'Energy', amount: 0, unitName: 'KCAL' },
+              { number: '203', name: 'Protein', unitName: 'G' }
+            ]
+          }
+        ])
+      )
+    )
+
+    const batch = await createFdcDataSourceAdapter().fetchBatch({
+      pageSize: 10
+    })
+    const nutrients = batch.foods[0].nutrients
+
+    expect(nutrients.find((n) => n.number === '208')?.value).toBe(0)
+    expect(nutrients.find((n) => n.number === '203')?.value).toBeNull()
+  })
+})

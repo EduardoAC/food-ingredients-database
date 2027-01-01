@@ -1,6 +1,5 @@
 export * from './api/model'
 export * from './api/fdc/fdc'
-export * from './api/fdc/fdc.msw'
 export * from './sync'
 export { syncFoods } from './syncFoods'
 export * from './local'

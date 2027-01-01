@@ -13,7 +13,7 @@
 Curation stores nutrients as:
 
 - `foodNutrients[]` with fields: `number` (string), `name`, `amount`, `unitName`.
-- `amount` defaults to `0` and `unitName` defaults to `unit` when missing in the source.
+- `amount` is `null` when the source lists a nutrient without an amount; `unitName` defaults to `unit` when missing.
 
 Unique nutrient numbers/names/units observed in `database/fdc/shards/0000.json`:
 
@@ -114,7 +114,7 @@ type NutrientValue = {
   number?: string
   name: string
   unitName: string
-  value: number
+  value: number | null
 }
 
 type IngredientNutrients = {
@@ -152,7 +152,7 @@ scaledValue = per100gValue * (grams / 100)
 ## Edge cases and missing values
 
 - Missing nutrient entry: the nutrient is absent from `foodNutrients[]`; core fields should be `null` in the canonical model.
-- Missing `amount` in source: curation stores `amount = 0`, so zeros can mean either true zero or missing data.
+- Missing `amount` in source: stored as `amount = null`; keep it `null` in the canonical model. Records imported before this change may still hold `0` for unknowns.
 - Missing `unitName` in source: curation stores `unitName = unit`; preserve the unit string rather than converting.
 - Missing nutrient number: curation uses `name` (or `unknown`) as the id; use that as the map key.
 - Duplicate nutrient numbers: no dedupe happens during curation; if you build a map, last write wins.

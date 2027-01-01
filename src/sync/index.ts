@@ -1,4 +1,6 @@
 export * from './ports'
+export * from './foodIds'
+export { toAdditionalIngredientFoodId } from './additionalIngredientsSource'
 export * from './adapters/jsonDatabaseAdapter'
 export * from './adapters/jsonShardedDatabaseAdapter'
 export * from './adapters/fdc/fdcAdapter'
