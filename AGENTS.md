@@ -31,6 +31,7 @@ disguised as zero: the same rules make it usable as **training data**
 | [agents/AGENTS.md](agents/AGENTS.md)                                                         | reviewing data quality with the expert agents, or changing an agent    |
 | [skills/AGENTS.md](skills/AGENTS.md)                                                         | adding or changing a skill the agents use                              |
 | [third_party/PROVENANCE.md](third_party/PROVENANCE.md)                                       | looking at, or updating from, third-party skills and agents            |
+| [integrations/claude-code/AGENTS.md](integrations/claude-code/AGENTS.md)                     | using the agents in Claude Code, or changing their models and tools    |
 
 Each main folder also has its own `AGENTS.md` with what lives there, its rules and how to extend
 it. **Before changing files in a folder, read its `AGENTS.md`** (and the ones in the folders above
@@ -38,7 +39,8 @@ it); some tools load them automatically, others don't:
 [src/](src/AGENTS.md), [src/sync/](src/sync/AGENTS.md), [src/providers/](src/providers/AGENTS.md),
 [src/local/](src/local/AGENTS.md), [src/cli/](src/cli/AGENTS.md), [src/bin/](src/bin/AGENTS.md),
 [database/](database/AGENTS.md), [scripts/](scripts/AGENTS.md), [tests/](tests/AGENTS.md),
-[agents/](agents/AGENTS.md), [skills/](skills/AGENTS.md), [evaluation/](evaluation/AGENTS.md).
+[agents/](agents/AGENTS.md), [skills/](skills/AGENTS.md), [evaluation/](evaluation/AGENTS.md),
+[integrations/claude-code/](integrations/claude-code/AGENTS.md).
 When you change how a folder works, update its file in the same commit. Keep the root file for
 what applies everywhere, and the folder files for local detail. Name new ones `AGENTS.md`, not
 after a specific tool.
@@ -59,6 +61,8 @@ npm run sync:foods -- --provider additional-ingredients --throttleMs 0   # re-im
 npm run validate:meal-coverage -- --meals <meals.json> --ingredients <ingredients.json>
 npm run verify:skills         # agents and skills match third_party/skills.lock.json (no drift)
 npm run test:skills           # tests for the skill scripts and the verifier (node:test, unittest)
+npm run build:claude          # regenerate the Claude Code wrappers in .claude/agents and .claude/skills
+npm run check:claude          # fail if the Claude Code wrappers drift from their sources
 node skills/composition-checks/scripts/check-records.mjs database/fdc --no-fail   # data-quality checks
 ```
 
@@ -66,9 +70,9 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
 `API_KEY`: it's only a fallback, and an unrelated `API_KEY` in the shell wins over `.env`. Git hooks (Husky, installed by `npm install` through the `prepare` script):
 
 - **pre-commit**: lint-staged on staged files (prettier, eslint --fix, `vitest related`),
-  `npm run typecheck` and `npm run verify:skills`.
-- **pre-push**: the full CI set on the whole repo (`lint`, `verify:skills`, `test:skills`,
-  `typecheck`, `test`, `build`, `check:bundle`), plus a check that `src/local/bundledShards.ts`
+  `npm run typecheck`, `npm run verify:skills` and `npm run check:claude`.
+- **pre-push**: the full CI set on the whole repo (`lint`, `verify:skills`, `check:claude`,
+  `test:skills`, `typecheck`, `test`, `build`, `check:bundle`), plus a check that `src/local/bundledShards.ts`
   matches `database/fdc`. Takes about a minute. Don't skip it with `--no-verify` unless you'll fix CI right after.
 
 ## Rules that are easy to get wrong
@@ -113,6 +117,9 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
   what was reviewed and how to review an update.
 - `npm run verify:skills` fails on any changed, unknown or unlocked skill or agent file. After a
   reviewed change, run `python3 scripts/verify_skills.py --rehash` and review the lock diff.
+- The Claude Code wrappers in `.claude/agents/` and `.claude/skills/fidb-*` are generated from
+  `agents/`, `skills/` and `integrations/claude-code/config.json`: edit the sources and run
+  `npm run build:claude`, never edit the wrappers.
 
 ## Testing approach
 

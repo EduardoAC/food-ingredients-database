@@ -14,7 +14,8 @@ Vitest, outside-in: start from a public function or CLI command and assert on wh
   `database/fdc` reproduces 31 meals' nutrition within tolerance.
 - `skills/`: the agents' skill scripts (`skill-scripts.test.mjs`, Node's built-in `node:test`) and
   `scripts/verify_skills.py` (`test_verify_skills.py`, Python `unittest`, including tampering
-  cases such as hidden files, symlinks and disallowed imports).
+  cases such as hidden files, symlinks and disallowed imports), and the Claude Code wrapper
+  generator (`claude-code-wrappers.test.mjs`, `node:test`).
 - `evaluation/`: the benchmark scorer (`score.test.mjs`, `node:test`), including the 84
   baseline and blanket reports scoring far below it.
 - Run `skills/` and `evaluation/` with `npm run test:skills`; vitest doesn't pick them up (its

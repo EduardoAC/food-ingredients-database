@@ -26,7 +26,8 @@
         "scientific-agents/nutrition-scientist/AGENTS.md",
         "scientific-agents/food-scientist/AGENTS.md",
         "scientific-agents/data-engineer/AGENTS.md",
-        "scientific-agents/biostatistician/AGENTS.md"
+        "scientific-agents/biostatistician/AGENTS.md",
+        "scripts/build.py"
       ]
     },
     "kdense-skills": {
@@ -86,6 +87,44 @@
       "copied": false,
       "pathsUsed": [
         "docs/specification.mdx"
+      ]
+    },
+    "kdense-byok": {
+      "repository": "https://github.com/K-Dense-AI/k-dense-byok",
+      "commit": "6a55f5ce6f4bd9ac7ff75d01ec20d7f27073a9f0",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "docs/model-selection.md",
+        "docs/sub-agents.md"
+      ]
+    },
+    "kdense-mimeo": {
+      "repository": "https://github.com/K-Dense-AI/mimeo",
+      "commit": "a4cea1842a24515cda354a3aa9eb9763677a3cdd",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "README.md"
+      ]
+    },
+    "kdense-writer": {
+      "repository": "https://github.com/K-Dense-AI/claude-scientific-writer",
+      "commit": "9820740d252800ecf0b8fc066ffb5bf9659f4a51",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "skills.lock.json",
+        "CONTRIBUTING.md"
       ]
     }
   },

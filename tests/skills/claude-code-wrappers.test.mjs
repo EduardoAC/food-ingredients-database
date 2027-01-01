@@ -1,0 +1,191 @@
+// Tests for scripts/build-claude-code.mjs (Claude Code wrappers). Node's built-in runner, no
+// dependencies: part of `npm run test:skills`.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {
+  compare,
+  render,
+  write,
+  validateConfig,
+  splitFrontmatter,
+  referencedSkills
+} from '../../scripts/build-claude-code.mjs'
+
+const SKILL = `---
+name: demo-check
+description: Demo check: runs a script.
+license: Apache-2.0
+compatibility: Node 18+. Offline.
+---
+
+# Demo check
+
+Run \`node skills/demo-check/scripts/demo.mjs <input>\`.
+`
+const AGENT =
+  '# Demo agent\n\nUses `skills/demo-check/SKILL.md` and nothing else.\n'
+
+function fixture(overrides = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-wrappers-'))
+  const put = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
+    fs.writeFileSync(path.join(root, file), text)
+  }
+  put('agents/AGENTS.md', '# agents\n')
+  put('agents/demo.md', AGENT)
+  put('skills/demo-check/SKILL.md', SKILL)
+  put('skills/demo-check/scripts/demo.mjs', 'export {}\n')
+  const config = {
+    version: 1,
+    skillPrefix: 'fidb-',
+    agents: {
+      demo: {
+        description: 'Demo reviewer used by the wrapper tests.',
+        model: 'sonnet',
+        effort: 'medium',
+        tools: ['Read', 'Bash'],
+        color: 'blue'
+      }
+    },
+    skills: {
+      'demo-check': {
+        allowedTools: ['Bash(node skills/demo-check/scripts/demo.mjs *)']
+      }
+    },
+    ...overrides
+  }
+  put('integrations/claude-code/config.json', JSON.stringify(config))
+  return { root, put, config }
+}
+
+const cleanup = (root) => fs.rmSync(root, { recursive: true, force: true })
+
+test('generates a subagent with model, effort, tools, preloaded prefixed skills and the verbatim prompt', () => {
+  const { root } = fixture()
+  try {
+    const { outputs } = render(root)
+    const agent = outputs.get('.claude/agents/demo.md')
+    assert.match(agent, /^---\nname: demo\n/)
+    assert.match(agent, /\nmodel: sonnet\n/)
+    assert.match(agent, /\neffort: medium\n/)
+    assert.match(agent, /\ntools: Read, Bash\n/)
+    assert.match(agent, /\ndisallowedTools: WebFetch, WebSearch\n/)
+    assert.match(agent, /\nskills:\n {2}- fidb-demo-check\n/)
+    assert.match(agent, /\nomitClaudeMd: true\n/)
+    assert.match(agent, /cannot edit or create files/)
+    assert.ok(agent.endsWith(AGENT), 'the neutral prompt is included verbatim')
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('generates a prefixed skill copy with a quoted description and pre-approved script', () => {
+  const { root } = fixture()
+  try {
+    const skill = render(root).outputs.get(
+      '.claude/skills/fidb-demo-check/SKILL.md'
+    )
+    const { fields, body } = splitFrontmatter(skill)
+    assert.equal(fields.name, 'fidb-demo-check')
+    assert.equal(fields.description, 'Demo check: runs a script.')
+    assert.match(
+      skill,
+      /allowed-tools:\n {2}- "Bash\(node skills\/demo-check\/scripts\/demo\.mjs \*\)"/
+    )
+    assert.ok(body.includes('# Demo check'))
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('--check passes after a build, then catches a stale file, a missing file and an unknown skill', () => {
+  const { root, put } = fixture()
+  try {
+    write(root)
+    let result = compare(root)
+    assert.deepEqual(
+      [result.stale, result.missing, result.unknown],
+      [[], [], []]
+    )
+    fs.appendFileSync(path.join(root, '.claude/agents/demo.md'), 'hand edit\n')
+    put('.claude/skills/rogue/SKILL.md', '---\nname: rogue\n---\n')
+    fs.rmSync(path.join(root, '.claude/skills/fidb-demo-check/SKILL.md'))
+    result = compare(root)
+    assert.deepEqual(result.stale, ['.claude/agents/demo.md'])
+    assert.deepEqual(result.missing, [
+      '.claude/skills/fidb-demo-check/SKILL.md'
+    ])
+    assert.deepEqual(result.unknown, ['.claude/skills/rogue/SKILL.md'])
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('a source change makes the wrapper stale until rebuilt', () => {
+  const { root, put } = fixture()
+  try {
+    write(root)
+    put('agents/demo.md', `${AGENT}\nNew rule.\n`)
+    assert.deepEqual(compare(root).stale, ['.claude/agents/demo.md'])
+    write(root)
+    assert.deepEqual(compare(root).stale, [])
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('config rules: no web tools, edit tools only for data-curator, valid model and effort, every agent configured', () => {
+  const { root, config } = fixture()
+  try {
+    const bad = structuredClone(config)
+    bad.agents.demo.tools = ['Read', 'WebFetch', 'Edit']
+    bad.agents.demo.model = 'gpt-9'
+    bad.agents.demo.effort = 'extreme'
+    const problems = validateConfig(bad, root).join('\n')
+    assert.match(problems, /tool WebFetch is not allowed/)
+    assert.match(problems, /Edit is reserved for data-curator/)
+    assert.match(problems, /model must be one of/)
+    assert.match(problems, /effort must be one of/)
+    fs.writeFileSync(path.join(root, 'agents/extra.md'), '# Extra\n')
+    assert.match(
+      validateConfig(config, root).join('\n'),
+      /agents\/extra\.md has no entry/
+    )
+  } finally {
+    cleanup(root)
+  }
+})
+
+test("an allowed tool must run one of the skill's own scripts", () => {
+  const { root, config } = fixture()
+  try {
+    const bad = structuredClone(config)
+    bad.skills['demo-check'].allowedTools = ['Bash(curl *)']
+    assert.match(
+      validateConfig(bad, root).join('\n'),
+      /must be Bash\(node skills\/demo-check\/scripts/
+    )
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('an agent that references an unconfigured skill fails the build', () => {
+  const { root, put } = fixture()
+  try {
+    put('agents/demo.md', `${AGENT}Also \`skills/missing/SKILL.md\`.\n`)
+    assert.throws(() => render(root), /skills\/missing\/SKILL\.md/)
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('referencedSkills keeps first-seen order without duplicates', () => {
+  assert.deepEqual(
+    referencedSkills('skills/b/SKILL.md skills/a/SKILL.md skills/b/SKILL.md'),
+    ['b', 'a']
+  )
+})

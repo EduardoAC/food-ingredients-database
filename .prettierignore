@@ -3,3 +3,5 @@ node_modules/
 package-lock.json
 evaluation/benchmark/*.json
 third_party/skills.lock.json
+.claude/agents/
+.claude/skills/

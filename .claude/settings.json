@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "WebFetch",
+      "WebSearch",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(npx skills *)",
+      "Bash(gh skill *)",
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./evaluation/benchmark/answer-key.json)",
+      "Edit(./database/fdc/**)",
+      "Edit(./src/local/bundledShards.ts)",
+      "Edit(./third_party/skills.lock.json)",
+      "Edit(./.claude/agents/**)",
+      "Edit(./.claude/skills/**)"
+    ],
+    "ask": [
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm ci *)",
+      "Bash(pip install *)",
+      "Bash(pip3 install *)",
+      "Bash(python3 scripts/verify_skills.py --rehash*)",
+      "Bash(node scripts/build-claude-code.mjs)",
+      "Bash(npm run build:claude)",
+      "Bash(npm run sync:foods *)",
+      "Bash(node evaluation/benchmark/score.mjs *)"
+    ],
+    "allow": [
+      "Bash(node skills/composition-checks/scripts/check-records.mjs *)",
+      "Bash(node skills/outlier-screen/scripts/outlier-screen.mjs *)",
+      "Bash(node skills/citation-check/scripts/check-citations.mjs *)",
+      "Bash(python3 scripts/verify_skills.py)",
+      "Bash(node scripts/build-claude-code.mjs --check)",
+      "Bash(npm run verify:skills)",
+      "Bash(npm run check:claude)",
+      "Bash(npm run test:skills)",
+      "Bash(npm run validate:meal-coverage *)"
+    ]
+  }
+}
