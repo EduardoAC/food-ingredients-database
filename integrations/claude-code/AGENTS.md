@@ -11,11 +11,11 @@ skills/<name>/  ├─► scripts/build-claude-code.mjs ─► .claude/agents/<i
 config.json  ───┘                                  └► .claude/skills/fidb-<name>/SKILL.md
 ```
 
-| File                                            | Edit it?          | What it holds                                                                                                          |
-| ----------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `integrations/claude-code/config.json`          | yes               | Per agent: short description, model, effort, tools, colour. Per skill: the commands it may run without a prompt        |
-| `.claude/settings.json`                         | yes, reviewed     | Shared permission rules: network tools denied, risky commands ask first, reviewed skill commands allowed               |
-| `.claude/agents/*.md`, `.claude/skills/fidb-*/` | **no**, generated | Subagents and project skills. `npm run check:claude` fails if they drift from their sources or an unknown file appears |
+| File                                            | Edit it?          | What it holds                                                                                                                       |
+| ----------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `integrations/claude-code/config.json`          | yes               | Per agent: short description, model, effort, tools, colour. Per skill: the commands it may run without a prompt                     |
+| `.claude/settings.json`                         | by hand only      | Shared permission rules: network tools denied, risky commands ask first, reviewed skill commands allowed. Claude Code can't edit it |
+| `.claude/agents/*.md`, `.claude/skills/fidb-*/` | **no**, generated | Subagents and project skills. `npm run check:claude` fails if they drift from their sources or an unknown file appears              |
 
 ## Use it
 
@@ -31,14 +31,14 @@ Each subagent runs on its own model and effort instead of inheriting the main se
 a cheap check doesn't run on the most expensive model and a judgement call doesn't run on the
 cheapest.
 
-| Agent                 | Model  | Effort  | Why                                                                                   |
-| --------------------- | ------ | ------- | ------------------------------------------------------------------------------------- |
-| food-chemist          | opus   | high    | Judgement-heavy: state vs values, conventions, unit slips; where the benchmark gap is |
-| nutrition-scientist   | opus   | high    | Biological plausibility and evidence grading; low volume                              |
-| dietitian             | sonnet | medium  | Practical checks; move to opus if the benchmark shows allergen misses                 |
-| data-curator          | sonnet | medium  | Structured mapping and checklists                                                     |
-| formulation-scientist | sonnet | medium  | Low volume; structured reasoning                                                      |
-| qa-validator          | haiku  | default | Runs scripts and applies fixed rules; no domain judgement                             |
+| Agent                 | Model  | Effort  | Why                                                                                                |
+| --------------------- | ------ | ------- | -------------------------------------------------------------------------------------------------- |
+| food-chemist          | opus   | high    | Judgement-heavy: state vs values, conventions, unit slips; where the benchmark gap is              |
+| nutrition-scientist   | opus   | high    | Biological plausibility and evidence grading; low volume                                           |
+| dietitian             | sonnet | medium  | Practical checks; move to opus if the benchmark shows allergen misses                              |
+| data-curator          | sonnet | medium  | Structured mapping and checklists                                                                  |
+| formulation-scientist | sonnet | medium  | Low volume; structured reasoning                                                                   |
+| qa-validator          | haiku  | default | Runs scripts and applies fixed rules; no domain judgement. `default` resolves to `medium` on haiku |
 
 These are **starting hypotheses**. For each agent, run the benchmark on the candidate models
 (`evaluation/AGENTS.md`) and keep the cheapest one that meets the target; record the score
@@ -58,22 +58,32 @@ Other savings built in:
   don't stall on approvals. The benchmark scorer is the exception: it prints the answer key's
   defects, so it asks first.
 - **A different model checks the work.** Domain agents review; `qa-validator` and the
-  benchmark gate them on a different model and on deterministic checks, so no agent grades
-  its own output.
+  maintainer's benchmark gate them on a different model and on deterministic checks, so no
+  agent grades its own output.
 
 ## What is enforced and what is policy
 
-| Rule                                        | How                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No web access                               | `WebFetch` and `WebSearch` removed from every subagent (`disallowedTools`) and denied in settings; `curl`, `wget` and `git push` denied. Command-text rules are not a security boundary (`sh -c 'curl …'` slips past); for real isolation turn on Claude Code's sandbox                                                       |
-| Review agents can't write                   | Their tools exclude `Edit` and `Write`; the generator rejects those tools for any agent except `data-curator`. Bash can still write, so the envelope's rules still matter. So can the pre-approved skill scripts: each accepts `--out <file>` and writes that file, any path, without a prompt. They are not a write boundary |
-| Generated data is untouchable by file tools | `Edit` denied on `database/fdc/**`, `src/local/bundledShards.ts`, the skills lock and the generated wrappers                                                                                                                                                                                                                  |
-| Benchmark answers stay hidden               | `Read` denied on `evaluation/benchmark/answer-key.json`. The scorer still reads it through Node and prints every case's defect, so `score.mjs` is in `ask`, not `allow`: approve it only when scoring a finished report                                                                                                       |
-| No third-party installs                     | `npx skills`, `gh skill` denied; package installs and `verify_skills.py --rehash` ask first. `/plugin` is a command, not a tool, so plugins stay a team rule: don't install them for this repo                                                                                                                                |
-| Only project skills                         | Policy. Claude Code has no setting that hides personal skills, and **a personal skill overrides a project skill of the same name**, which is why ours are prefixed `fidb-`. Project subagents do take precedence over personal ones                                                                                           |
+| Rule                                        | How                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No web access                               | `WebFetch` and `WebSearch` removed from every subagent (`disallowedTools`) and denied in settings; `curl`, `wget` and `git push` denied. Command-text rules are not a security boundary (`sh -c 'curl …'` slips past); for real isolation turn on Claude Code's sandbox                                                                                                                                                                                                                            |
+| Review agents can't write                   | Their tools exclude `Edit` and `Write`; the generator rejects those tools for any agent except `data-curator`. Bash can still write, so the envelope's rules still matter. So can the pre-approved skill scripts: each accepts `--out <file>` and writes that file, any path, without a prompt. They are not a write boundary                                                                                                                                                                      |
+| Generated data is untouchable by file tools | `Edit` denied on `database/fdc/**`, `src/local/bundledShards.ts`, the skills lock and the generated wrappers                                                                                                                                                                                                                                                                                                                                                                                       |
+| Benchmark material stays hidden             | `Read` denied on `evaluation/**` and `reports/benchmark/**` (the older `evaluation/benchmark/answer-key.json` deny stays, as defence in depth). No agent reads the folder, qa-validator included: the benchmark is a maintainer step, with input handed over as a copy in `reports/benchmark-input/` (`evaluation/AGENTS.md`). The scorer still reads the key through Node and prints every case's defect, so `score.mjs` is in `ask`, not `allow`: approve it only when scoring a finished report |
+| Settings are security policy                | `Edit` denied on `.claude/settings.json`, so Claude Code can't change its own permissions. Settings changes are made by hand                                                                                                                                                                                                                                                                                                                                                                       |
+| No third-party installs                     | `npx skills`, `gh skill` denied; package installs and `verify_skills.py --rehash` ask first. `/plugin` is a command, not a tool, so plugins stay a team rule: don't install them for this repo                                                                                                                                                                                                                                                                                                     |
+| Only project skills                         | Policy. Claude Code has no setting that hides personal skills, and **a personal skill overrides a project skill of the same name**, which is why ours are prefixed `fidb-`. Project subagents do take precedence over personal ones                                                                                                                                                                                                                                                                |
 
 Deny rules win over allow rules from any settings file, so a personal setting can't undo
 them. `allow` rules in the committed file apply only after each person trusts the folder.
+
+- **`allow` rules apply to every agent.** Claude Code has no per-subagent allow list, so any
+  subagent can run any allowed command without a prompt: for example, dietitian can run
+  `outlier-screen` and `check-citations`, although its envelope lists only composition-checks.
+  The envelopes narrow this by policy, not by enforcement. Every allowed command is a
+  read-only, offline script today, so the widening is small.
+- **Skill `allowed-tools` apply in an untrusted folder, in `claude -p`.** There, a skill ran
+  its allowed command without a prompt while the settings `allow` rules were dropped. Whether
+  interactive sessions behave the same is unconfirmed.
 
 ## Ideas taken from the research
 

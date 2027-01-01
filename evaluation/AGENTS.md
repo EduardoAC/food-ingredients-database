@@ -1,7 +1,13 @@
 # evaluation/
 
-Measures how well the agents find real defects, on any model or provider. **Only
-`qa-validator` and the maintainer may read this folder**: it holds the answers.
+Measures how well the agents find real defects, on any model or provider. **Only the
+maintainer reads this folder**: it holds the answers. Agents are denied it, qa-validator
+included: `.claude/settings.json` denies `Read(./evaluation/**)`.
+
+That deny also ends Claude Code work in this folder, on purpose: benchmark cases leaked into
+agent prompts before because the author's session had read them. Make benchmark changes by
+hand, or in a session where the maintainer has lifted the rule by hand and restores it
+afterwards. `tests/evaluation/score.test.mjs` uses its own made-up key, so it stays readable.
 
 ## Benchmark
 
@@ -21,9 +27,20 @@ node evaluation/benchmark/score.mjs <agent-report.md>   # one agent
 node evaluation/benchmark/score.mjs fc.md ns.md dt.md   # several agents as one panel
 ```
 
-Run an agent on it: system message = the agent file; user message = "Review every record in
-this file" plus `evaluation/benchmark/input.json` (and the skill scripts' JSON output on it
-if the runtime can't run commands). Save the full answer and score it.
+### Benchmark an agent (maintainer step)
+
+Agents can't read this folder, and `reports/benchmark/` is denied too, so the maintainer hands
+them a temporary copy of the records:
+
+1. Copy `evaluation/benchmark/input.json` (records only, no answers) to
+   `reports/benchmark-input/input.json`. That folder isn't denied, and every agent's Read list
+   includes it.
+2. Run the agent on the copy: system message = the agent file; user message = "Review every
+   record in `reports/benchmark-input/input.json`" (plus the skill scripts' JSON output on it
+   if the runtime can't run commands). Save the full answer.
+3. Delete `reports/benchmark-input/` afterwards.
+4. Score the report with `score.mjs`, and keep score outputs under `reports/benchmark/`,
+   which agents can't read.
 
 **Score** = (80 × recall + 20) × (1 − false-positive rate over controls), where an error on
 a control weighs 1 and an unlisted warning 0.5. A defect counts as found when a finding
