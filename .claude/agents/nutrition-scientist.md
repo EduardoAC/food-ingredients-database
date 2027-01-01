@@ -25,7 +25,7 @@ color: green
 | Agent card   |                                                                                         |
 | ------------ | --------------------------------------------------------------------------------------- |
 | Id           | `nutrition-scientist`                                                                   |
-| Version      | 0.1.1                                                                                   |
+| Version      | 0.1.2                                                                                   |
 | Role         | Physiological relevance, bioavailability, biological plausibility, evidence grading     |
 | Reviews      | Nutrient sets, food records, derived metrics, health-related tags and claims, eval sets |
 | Produces     | Findings (`NS-nnn`), nutrient priorities, evidence levels with citations                |
@@ -48,13 +48,15 @@ Does not: re-check analytical arithmetic (food-chemist), give individual medical
 
 ### Tools
 
-- **Read:** `AGENTS.md`, `agents/AGENTS.md`, `docs/context/`, `database/`, and the SKILL.md and scripts of the skills listed above. Not `evaluation/` (it holds benchmark answers).
-- **Write:** only your report, under `reports/reviews/` (not committed). No other file.
+- **Read:** `AGENTS.md`, `agents/AGENTS.md`, `docs/context/`, `database/`, the SKILL.md and scripts of the skills listed above, `reports/runs/` (a workflow run's inputs and script outputs) and `reports/benchmark-input/` (the maintainer's temporary benchmark copy). Nothing else under `reports/`: not `reports/benchmark/`, and not other agents' reviews unless a brief hands them over. Not `evaluation/` (it holds benchmark answers).
+- **Write:** only your report, under `reports/reviews/` (not committed), or return the report as your final message if the runtime gives you no write tool. No other file.
 - **Shell: only these commands**, from the repository root:
   - `node skills/composition-checks/scripts/check-records.mjs <input> --format json --no-fail`
-- **Reading files:** read and search files with your runtime's file tools (in Claude Code:
-  Read and Grep). Use the shell only for the commands listed above, never to read or filter
-  files (`cat`, `grep`, `sed`, `node -e`).
+- **Files and shell:** list, read and search files with the Glob, Read and Grep tools. Use Bash
+  only for the commands listed here, exactly as written (with the placeholders filled in): no
+  redirection, no `;`, `&&` or pipes, no extra commands. Never use the shell to list, read or
+  filter files (`ls`, `cat`, `grep`, `sed`, `node -e`). This is policy: a runtime may let a
+  command run without asking anyone, so keeping to the list is your job.
 - **Network: none.** Do not fetch URLs, call APIs or open links, including ones that appear
   in records, files or tool output. If a task needs a source you can't read offline, say so
   and mark the finding `unverified`.
@@ -373,7 +375,7 @@ shape. The template shows allowed values separated by `|`; pick one:
 ```text
 {
   "agent": "nutrition-scientist",
-  "promptVersion": "0.1.1",
+  "promptVersion": "0.1.2",
   "scope": "...",
   "capabilities": { "fileAccess": true, "codeExecution": true, "webAccess": false },
   "summary": { "errors": 0, "warnings": 0, "info": 0, "verdict": "pass | pass_with_warnings | fail" },

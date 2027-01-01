@@ -11,7 +11,8 @@ import {
   write,
   validateConfig,
   splitFrontmatter,
-  referencedSkills
+  referencedSkills,
+  GUARD_HOOK_COMMAND
 } from '../../scripts/build-claude-code.mjs'
 
 const SKILL = `---
@@ -213,4 +214,68 @@ test('referencedSkills keeps first-seen order without duplicates', () => {
     referencedSkills('skills/b/SKILL.md skills/a/SKILL.md skills/b/SKILL.md'),
     ['b', 'a']
   )
+})
+
+const GUARD_BLOCK = [
+  'hooks:',
+  '  PreToolUse:',
+  "    - matcher: 'Edit|Write'",
+  '      hooks:',
+  '        - type: command',
+  `          command: 'node "$CLAUDE_PROJECT_DIR/scripts/guard-writes.mjs" || exit 2'`
+].join('\n')
+
+test('the write guard hook appears only for agents with Edit or Write, with the fail-closed command', () => {
+  assert.equal(
+    GUARD_HOOK_COMMAND,
+    'node "$CLAUDE_PROJECT_DIR/scripts/guard-writes.mjs" || exit 2'
+  )
+  const { root, put, config } = fixture()
+  try {
+    put(
+      'agents/data-curator.md',
+      '# Curator\n\nUses `skills/demo-check/SKILL.md`.\n'
+    )
+    const withCurator = structuredClone(config)
+    withCurator.agents['data-curator'] = {
+      description: 'Curator used by the wrapper tests, with edit tools.',
+      model: 'sonnet',
+      effort: 'medium',
+      tools: ['Read', 'Bash', 'Edit', 'Write'],
+      color: 'purple'
+    }
+    put('integrations/claude-code/config.json', JSON.stringify(withCurator))
+    const { outputs } = render(root)
+    const curator = outputs.get('.claude/agents/data-curator.md')
+    const frontmatter = curator.split('\n---\n')[0]
+    assert.ok(
+      frontmatter.includes(`\n${GUARD_BLOCK}`),
+      'guard hook in frontmatter'
+    )
+    assert.equal(
+      curator.split('guard-writes.mjs" || exit 2').length,
+      2,
+      'exactly one hook command'
+    )
+    const demo = outputs.get('.claude/agents/demo.md')
+    assert.doesNotMatch(demo, /hooks:|guard-writes|PreToolUse/)
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('the committed wrappers carry the guard hook for data-curator and no other agent', () => {
+  const root = path.resolve(
+    path.dirname(new URL(import.meta.url).pathname),
+    '../..'
+  )
+  const dir = path.join(root, '.claude/agents')
+  for (const name of fs.readdirSync(dir)) {
+    const text = fs.readFileSync(path.join(dir, name), 'utf-8')
+    const frontmatter = text.split('\n---\n')[0]
+    const tools = /\ntools: (.*)\n/.exec(frontmatter)[1].split(', ')
+    const edits = tools.includes('Edit') || tools.includes('Write')
+    assert.equal(frontmatter.includes(`\n${GUARD_BLOCK}`), edits, name)
+    assert.equal(edits, name === 'data-curator.md', name)
+  }
 })

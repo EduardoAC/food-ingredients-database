@@ -27,7 +27,10 @@ syntax, so it works with any LLM provider or agent framework.
   `qa-validator` passes.
 - **No value from memory.** Knowledge can raise a doubt; only a source read in the run can
   supply a value. `skills/citation-check` enforces this on reports.
-- **Benchmark answers stay hidden.** Only `qa-validator` may read `evaluation/`.
+- **Benchmark material stays hidden.** No agent reads `evaluation/` or `reports/benchmark/`,
+  qa-validator included. The benchmark is a maintainer step (`evaluation/AGENTS.md`): the
+  maintainer hands an agent a temporary copy of the records in `reports/benchmark-input/` and
+  scores its report afterwards.
 
 ## How to run an agent with any provider
 
@@ -44,13 +47,27 @@ syntax, so it works with any LLM provider or agent framework.
 new or changed source ─► data-curator (source review, mapping, proposed diff)
                                 │
                                 ▼
-                         food-chemist ─► nutrition-scientist ─► dietitian
-                                │                                   │
-                                └──────► formulation-scientist ◄────┘  (composites only)
+              skill scripts (composition-checks + outlier-screen)
                                 │
                                 ▼
-                         qa-validator (all gates) ─► maintainer runs the sync
+                          food-chemist
+                                │
+        ┌───────────────────────┼─────────────────────────┐  parallel review group
+        ▼                       ▼                         ▼
+nutrition-scientist         dietitian          formulation-scientist
+(nutrients or zeros    (names, tags or zeros    (composites only)
+ changed)               changed)
+        └───────────────────────┼─────────────────────────┘
+                                ▼
+          citation check on every report ─► gates (qa-validator, or
+                                             scripts/workflow.mjs gates)
+                                ▼
+                     maintainer runs the sync
 ```
+
+The agents in the review group don't depend on each other, so they can run at the same
+time; each gets food-chemist's report and the script output. The benchmark is not part of
+this pipeline: when an agent changes, the maintainer runs it (`evaluation/AGENTS.md`).
 
 Agents can also run alone on existing data. Pass each downstream agent the upstream reports;
 a finding names another agent in `handoff` to ask it to look.
@@ -118,8 +135,10 @@ record files and `--findings` for the script outputs the agent was given).
   - `info` or an open question: knowledge from memory alone, or a schema suggestion
 - **The final message is the complete report:** the prose plus the fenced `json` block, with
   nothing after it. No one-line summary at the end.
-- **Tools:** read and filter files with the runtime's file tools (Read and Grep in Claude
-  Code). Use the shell only for the commands the agent's envelope lists.
+- **Tools:** list, read and search files with the Glob, Read and Grep tools. Use Bash only for
+  the commands the agent's envelope lists, exactly as written: no redirection, no `;`, `&&` or
+  pipes, no extra commands. This is policy; a runtime may not stop a command (see
+  `integrations/claude-code/AGENTS.md`).
 
 ## Editing agents
 
@@ -128,8 +147,8 @@ record files and `--findings` for the script outputs the agent was given).
 - Versions start at 0.1.0. An agent stays on 0.x until it has been run on the production
   model and the panel meets the benchmark targets (`evaluation/AGENTS.md`); it then becomes
   1.0.0.
-- Bump the version in the agent card when behaviour changes, re-run the benchmark
-  (`evaluation/AGENTS.md`), then run `python3 scripts/verify_skills.py --rehash` and review
+- Bump the version in the agent card when behaviour changes, have the maintainer re-run the
+  benchmark (`evaluation/AGENTS.md`), then run `python3 scripts/verify_skills.py --rehash` and review
   the lock diff. An agent that references a skill not in the lock fails verification.
 - Never paste text from third-party skills or agents into these files. Upstream material is
   reviewed in quarantine and used for inspiration only (`third_party/PROVENANCE.md`).
