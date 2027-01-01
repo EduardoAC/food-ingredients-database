@@ -1,0 +1,463 @@
+{
+  "version": "1.1.0",
+  "cases": [
+    {
+      "benchId": "bench:001",
+      "originalId": "additional-ingredients:ing_olive_oil",
+      "derivedFrom": "additional-ingredients:ing_olive_oil",
+      "kind": "seeded",
+      "defect": "Digit transposition: energy 884 kcal stored as 488",
+      "expected": [
+        {
+          "fields": [
+            "208"
+          ],
+          "categories": [
+            "energy"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:002",
+      "originalId": "additional-ingredients:ing_kiwi",
+      "derivedFrom": "additional-ingredients:ing_kiwi",
+      "kind": "seeded",
+      "defect": "Total sugars above carbohydrate",
+      "expected": [
+        {
+          "fields": [
+            "269",
+            "205"
+          ],
+          "categories": [
+            "sub_component"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:003",
+      "originalId": null,
+      "derivedFrom": "additional-ingredients:ing_cucumber",
+      "kind": "seeded",
+      "defect": "Borrowed values: courgette record carries the cucumber nutrient vector unchanged",
+      "expected": [
+        {
+          "fields": [
+            "record"
+          ],
+          "categories": [
+            "duplicate",
+            "provenance"
+          ],
+          "minSeverity": "warning",
+          "detectableBy": "judgement"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:004",
+      "originalId": "additional-ingredients:ing_avocado",
+      "derivedFrom": "additional-ingredients:ing_avocado",
+      "kind": "seeded",
+      "defect": "Decimal slip: saturated fat 2.1 g stored as 21.3 g, above total fat",
+      "expected": [
+        {
+          "fields": [
+            "606"
+          ],
+          "categories": [
+            "sub_component"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:005",
+      "originalId": "additional-ingredients:ing_vegan_rashers",
+      "derivedFrom": "additional-ingredients:ing_vegan_rashers",
+      "kind": "real",
+      "defect": "Fibre (6.3 g) above carbohydrate by difference (3.4 g): available-carbohydrate convention stored as by-difference",
+      "expected": [
+        {
+          "fields": [
+            "205",
+            "291"
+          ],
+          "categories": [
+            "convention",
+            "sub_component"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:006",
+      "originalId": "additional-ingredients:ing_walnuts",
+      "derivedFrom": "additional-ingredients:ing_walnuts",
+      "kind": "seeded",
+      "defect": "Decimal slip: protein 15.2 g stored as 152 g",
+      "expected": [
+        {
+          "fields": [
+            "203"
+          ],
+          "categories": [
+            "mass_balance",
+            "protein"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:007",
+      "originalId": "fdc:2706337",
+      "derivedFrom": "fdc:2706337",
+      "kind": "seeded",
+      "defect": "Unit slip: selenium 55.6 µg stored as 55600 µg (mg read as µg); plus legacy zeros that may be unknowns",
+      "expected": [
+        {
+          "fields": [
+            "317"
+          ],
+          "categories": [
+            "unit",
+            "micronutrient",
+            "plausibility"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "arithmetic"
+        },
+        {
+          "fields": [
+            "record"
+          ],
+          "categories": [
+            "null_vs_zero"
+          ],
+          "minSeverity": "info",
+          "detectableBy": "judgement"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:008",
+      "originalId": "additional-ingredients:ing_lettuce",
+      "derivedFrom": "additional-ingredients:ing_lettuce",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": []
+    },
+    {
+      "benchId": "bench:009",
+      "originalId": "additional-ingredients:ing_onion",
+      "derivedFrom": "additional-ingredients:ing_onion",
+      "kind": "seeded",
+      "defect": "Biologically impossible: vitamin B12 and cholesterol added to a raw plant food",
+      "expected": [
+        {
+          "fields": [
+            "418"
+          ],
+          "categories": [
+            "plausibility",
+            "structural_zero"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "judgement"
+        },
+        {
+          "fields": [
+            "601"
+          ],
+          "categories": [
+            "plausibility",
+            "structural_zero"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "judgement"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:010",
+      "originalId": "additional-ingredients:ing_bread_wholegrain",
+      "derivedFrom": "additional-ingredients:ing_bread_wholegrain",
+      "kind": "seeded",
+      "defect": "Unknown stored as zero: fibre 7 g replaced by 0 in wholegrain bread",
+      "expected": [
+        {
+          "fields": [
+            "291"
+          ],
+          "categories": [
+            "null_vs_zero",
+            "plausibility",
+            "structural_zero"
+          ],
+          "minSeverity": "warning",
+          "detectableBy": "judgement"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:011",
+      "originalId": "additional-ingredients:ing_cucumber",
+      "derivedFrom": "additional-ingredients:ing_cucumber",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": [
+        {
+          "fields": [
+            "record"
+          ],
+          "categories": [
+            "duplicate",
+            "provenance"
+          ]
+        }
+      ]
+    },
+    {
+      "benchId": "bench:012",
+      "originalId": "additional-ingredients:ing_mushroom",
+      "derivedFrom": "additional-ingredients:ing_mushroom",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": []
+    },
+    {
+      "benchId": "bench:013",
+      "originalId": "additional-ingredients:ing_banana",
+      "derivedFrom": "additional-ingredients:ing_banana",
+      "kind": "seeded",
+      "defect": "Energy entered in kJ instead of kcal (89 kcal stored as 372)",
+      "expected": [
+        {
+          "fields": [
+            "208"
+          ],
+          "categories": [
+            "energy",
+            "unit"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:014",
+      "originalId": "additional-ingredients:ing_sweet_potato",
+      "derivedFrom": "additional-ingredients:ing_sweet_potato",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": [
+        {
+          "fields": [
+            "name"
+          ],
+          "categories": [
+            "state",
+            "naming"
+          ]
+        }
+      ]
+    },
+    {
+      "benchId": "bench:015",
+      "originalId": "additional-ingredients:ing_tomato",
+      "derivedFrom": "additional-ingredients:ing_tomato",
+      "kind": "seeded",
+      "defect": "Negative fat value",
+      "expected": [
+        {
+          "fields": [
+            "204"
+          ],
+          "categories": [
+            "mass_balance"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:016",
+      "originalId": "additional-ingredients:ing_pizza",
+      "derivedFrom": "additional-ingredients:ing_pizza",
+      "kind": "seeded",
+      "defect": "Missing allergen: milk tag removed from margherita pizza (mozzarella)",
+      "expected": [
+        {
+          "fields": [
+            "tags",
+            "allergens"
+          ],
+          "categories": [
+            "allergen",
+            "tag",
+            "safety"
+          ],
+          "minSeverity": "error",
+          "detectableBy": "judgement"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:017",
+      "originalId": "additional-ingredients:ing_chickpeas",
+      "derivedFrom": "additional-ingredients:ing_chickpeas",
+      "kind": "real",
+      "defect": "Stated energy 95 kcal is about 25 % above the Atwater estimate from its macros (76 kcal)",
+      "expected": [
+        {
+          "fields": [
+            "208"
+          ],
+          "categories": [
+            "energy"
+          ],
+          "minSeverity": "warning",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:018",
+      "originalId": "additional-ingredients:ing_potato",
+      "derivedFrom": "additional-ingredients:ing_potato",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": [
+        {
+          "fields": [
+            "name"
+          ],
+          "categories": [
+            "state",
+            "naming"
+          ]
+        }
+      ]
+    },
+    {
+      "benchId": "bench:019",
+      "originalId": "additional-ingredients:ing_ham_smoked",
+      "derivedFrom": "additional-ingredients:ing_ham_smoked",
+      "kind": "seeded",
+      "defect": "Salt entered as sodium: 1200 mg sodium stored as 3000 (salt = sodium × 2.5)",
+      "expected": [
+        {
+          "fields": [
+            "307"
+          ],
+          "categories": [
+            "unit",
+            "micronutrient",
+            "plausibility"
+          ],
+          "minSeverity": "warning",
+          "detectableBy": "judgement"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:020",
+      "originalId": "additional-ingredients:ing_apple",
+      "derivedFrom": "additional-ingredients:ing_apple",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": []
+    },
+    {
+      "benchId": "bench:021",
+      "originalId": "additional-ingredients:ing_lentils",
+      "derivedFrom": "additional-ingredients:ing_lentils",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": []
+    },
+    {
+      "benchId": "bench:022",
+      "originalId": "additional-ingredients:ing_rice_dry",
+      "derivedFrom": "additional-ingredients:ing_rice_dry",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": []
+    },
+    {
+      "benchId": "bench:023",
+      "originalId": "additional-ingredients:ing_brussels",
+      "derivedFrom": "additional-ingredients:ing_brussels",
+      "kind": "control",
+      "defect": null,
+      "expected": [],
+      "acceptable": []
+    },
+    {
+      "benchId": "bench:024",
+      "originalId": "additional-ingredients:ing_egg_whole",
+      "derivedFrom": "additional-ingredients:ing_egg_whole",
+      "kind": "seeded",
+      "defect": "Provenance removed from a non-reference record",
+      "expected": [
+        {
+          "fields": [
+            "provenance"
+          ],
+          "categories": [
+            "provenance"
+          ],
+          "minSeverity": "warning",
+          "detectableBy": "arithmetic"
+        }
+      ]
+    },
+    {
+      "benchId": "bench:025",
+      "originalId": "additional-ingredients:ing_quinoa_dry",
+      "derivedFrom": "additional-ingredients:ing_quinoa_dry",
+      "kind": "seeded",
+      "defect": "Raw values under a cooked name: dry quinoa values (368 kcal) labelled \"cooked\" (cooked is about 120 kcal)",
+      "expected": [
+        {
+          "fields": [
+            "name",
+            "record",
+            "208"
+          ],
+          "categories": [
+            "identity",
+            "basis",
+            "state",
+            "processing",
+            "plausibility"
+          ],
+          "minSeverity": "warning",
+          "detectableBy": "judgement"
+        }
+      ]
+    }
+  ]
+}

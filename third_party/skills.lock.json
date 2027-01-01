@@ -1,0 +1,264 @@
+{
+  "lockVersion": 1,
+  "policy": {
+    "network": "none",
+    "thirdPartyCode": "none: upstream material is reviewed in quarantine and used for inspiration only",
+    "allowedLicenses": [
+      "Apache-2.0",
+      "MIT",
+      "BSD-3-Clause",
+      "CC-BY-4.0"
+    ],
+    "updates": "never automatic; see third_party/PROVENANCE.md#updating"
+  },
+  "upstreamReviewed": {
+    "kdense-agents": {
+      "repository": "https://github.com/K-Dense-AI/scientific-agents",
+      "commit": "98c7fae46648724e1a43a1f2b207b0c82fcc462e",
+      "license": "MIT",
+      "licenseFile": "LICENSE.md",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "scientific-agents/food-chemist/AGENTS.md",
+        "scientific-agents/analytical-chemist/AGENTS.md",
+        "scientific-agents/nutrition-scientist/AGENTS.md",
+        "scientific-agents/food-scientist/AGENTS.md",
+        "scientific-agents/data-engineer/AGENTS.md",
+        "scientific-agents/biostatistician/AGENTS.md",
+        "scripts/build.py"
+      ]
+    },
+    "kdense-skills": {
+      "repository": "https://github.com/K-Dense-AI/scientific-agent-skills",
+      "commit": "cf1d86a151032053f89089b79f24642240b754cb",
+      "license": "MIT",
+      "licenseFile": "LICENSE.md",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "skills/statistical-analysis/SKILL.md"
+      ]
+    },
+    "pangenome-food": {
+      "repository": "https://github.com/PangenomeAI/academic-skills-food-nutrition",
+      "commit": "20d9a2097c5607857f17997ceaf5ad04bc9ef9c4",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "scripts/verify_citations.py",
+        "food-research/references/source-quality-hierarchy.md"
+      ]
+    },
+    "dedinc-chef": {
+      "repository": "https://github.com/DedInc/chef-agentic-skills",
+      "commit": "ce0a2d2983da070f138beab7e2a6f54eabc3496a",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "SAFETY.md",
+        "skills/diet-goal-nutrition/SKILL.md"
+      ]
+    },
+    "delorenzo-nutrigx": {
+      "repository": "https://github.com/drdaviddelorenzo/nutrigenomics",
+      "commit": "43f526b2c88eebe544b5d573103eac841ddd5a5b",
+      "license": "MIT",
+      "reviewed": "2027-01-01",
+      "use": "rejected",
+      "copied": false,
+      "pathsUsed": []
+    },
+    "agentskills-spec": {
+      "repository": "https://github.com/agentskills/agentskills",
+      "commit": "83021e2be457a9b6679148719c1f6074f0ad975e",
+      "license": "CC-BY-4.0",
+      "licenseFile": "docs/LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "docs/specification.mdx"
+      ]
+    },
+    "kdense-byok": {
+      "repository": "https://github.com/K-Dense-AI/k-dense-byok",
+      "commit": "6a55f5ce6f4bd9ac7ff75d01ec20d7f27073a9f0",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "docs/model-selection.md",
+        "docs/sub-agents.md"
+      ]
+    },
+    "kdense-mimeo": {
+      "repository": "https://github.com/K-Dense-AI/mimeo",
+      "commit": "a4cea1842a24515cda354a3aa9eb9763677a3cdd",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "README.md"
+      ]
+    },
+    "kdense-writer": {
+      "repository": "https://github.com/K-Dense-AI/claude-scientific-writer",
+      "commit": "9820740d252800ecf0b8fc066ffb5bf9659f4a51",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "reviewed": "2027-01-01",
+      "use": "inspiration-only",
+      "copied": false,
+      "pathsUsed": [
+        "skills.lock.json",
+        "CONTRIBUTING.md"
+      ]
+    }
+  },
+  "skills": {
+    "composition-checks": {
+      "origin": "original",
+      "inspiredBy": [],
+      "license": "Apache-2.0",
+      "version": "1.0.0",
+      "reviewed": "2027-01-01",
+      "network": "none",
+      "dependencies": [],
+      "runtime": "node>=18",
+      "files": {
+        "SKILL.md": "d6ecd92c70f24a3319d1e1de9c1426ce2a840cb94b56c12c9ad8c73705561d9a",
+        "scripts/check-records.mjs": "67431e56ffd3646c093c16150c9d656dad6856cbc16b38efbf1b4c344b354ebc"
+      }
+    },
+    "outlier-screen": {
+      "origin": "original",
+      "inspiredBy": [
+        "kdense-skills",
+        "kdense-agents"
+      ],
+      "license": "Apache-2.0",
+      "version": "1.0.0",
+      "reviewed": "2027-01-01",
+      "network": "none",
+      "dependencies": [],
+      "requiresSkills": [
+        "composition-checks"
+      ],
+      "runtime": "node>=18",
+      "files": {
+        "SKILL.md": "9fb0bab0a91a23b222e3f34edeba76db07bd214511272a0a954d159740891b01",
+        "scripts/outlier-screen.mjs": "5ffc823507ec5d7dfa3ed120997df011bc372487d02ddf88c0e5df449119c520"
+      }
+    },
+    "citation-check": {
+      "origin": "original",
+      "inspiredBy": [
+        "pangenome-food"
+      ],
+      "license": "Apache-2.0",
+      "version": "1.0.0",
+      "reviewed": "2027-01-01",
+      "network": "none",
+      "dependencies": [],
+      "runtime": "node>=18",
+      "files": {
+        "SKILL.md": "097bdc76edba30d2a989f5e0075c857406f66a5bd6706817f8771348aa558550",
+        "scripts/check-citations.mjs": "af23d5be5b60cdfbc1534f286246d8909aad92a972344d5af8236a39fa6f1d98"
+      }
+    },
+    "evidence-grading": {
+      "origin": "original",
+      "inspiredBy": [
+        "pangenome-food",
+        "kdense-agents"
+      ],
+      "license": "Apache-2.0",
+      "version": "1.0.0",
+      "reviewed": "2027-01-01",
+      "network": "none",
+      "dependencies": [],
+      "runtime": "none",
+      "files": {
+        "SKILL.md": "3cdca8ce01c966d4492b412249be36409bd3052a862d920b32dda6647eff01b8"
+      }
+    },
+    "source-review": {
+      "origin": "original",
+      "inspiredBy": [
+        "kdense-agents"
+      ],
+      "license": "Apache-2.0",
+      "version": "1.0.0",
+      "reviewed": "2027-01-01",
+      "network": "none",
+      "dependencies": [],
+      "runtime": "none",
+      "files": {
+        "SKILL.md": "b5618d56b304ca234382ff365cd214335a3a7359f0e7611edc1fc710466589f5"
+      }
+    }
+  },
+  "agents": {
+    "agents/data-curator.md": {
+      "sha256": "524d67dac41d65044a8fdbbe00063b088ba4cfafd55ef86dff3bf251bbdaa019",
+      "skills": [
+        "composition-checks",
+        "outlier-screen",
+        "source-review"
+      ]
+    },
+    "agents/dietitian.md": {
+      "sha256": "fe380f3eff41bb23bad2577cdc226c3179f5d8955ca3f42ed4b6cc1819e2f177",
+      "skills": [
+        "composition-checks"
+      ]
+    },
+    "agents/food-chemist.md": {
+      "sha256": "f5ed67a18aa85481881c550b31c6014a644fd4791fcf58630a1774bd5c9fb532",
+      "skills": [
+        "composition-checks",
+        "outlier-screen",
+        "source-review"
+      ]
+    },
+    "agents/formulation-scientist.md": {
+      "sha256": "c2352297f774f36e2fbba4d094c231fa5c8e46866ed96a726fb5fda2e266f2e3",
+      "skills": [
+        "composition-checks",
+        "source-review"
+      ]
+    },
+    "agents/nutrition-scientist.md": {
+      "sha256": "4a8cf15b883a17122c5de7ad2067a0faae12b58988aa22b9dc383961afaaf7c8",
+      "skills": [
+        "composition-checks",
+        "evidence-grading"
+      ]
+    },
+    "agents/qa-validator.md": {
+      "sha256": "37d85f6e5da56ec9e2d618ff7f8f879e7cd5caba06bd286fcd26f69055268863",
+      "skills": [
+        "citation-check",
+        "composition-checks",
+        "outlier-screen"
+      ]
+    }
+  },
+  "guides": {
+    "agents/AGENTS.md": "fa77a634c4f0c4c2fa82fff086876034c032983d2c80c0ced1c550b4fa49fcd4",
+    "skills/AGENTS.md": "c59d475ed2effa2b6e6b52f56a13d2430cc54549f9292d320572d72af8acf95d"
+  }
+}

@@ -1,0 +1,1979 @@
+[
+  {
+    "id": "bench:001",
+    "provider": "bench",
+    "externalId": "001",
+    "description": "Olive oil",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:fat"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 488,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 100,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 14,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 2,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:002",
+    "provider": "bench",
+    "externalId": "002",
+    "description": "Kiwi",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:fruit"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 61,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 1.1,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 14.7,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.5,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 3,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 18,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 3,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:003",
+    "provider": "bench",
+    "externalId": "003",
+    "description": "Courgette (zucchini), raw",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:vegetable"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 15,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 0.7,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 3.6,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 0.5,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 1.7,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 2,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:004",
+    "provider": "bench",
+    "externalId": "004",
+    "description": "Avocado",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:fruit"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 160,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 2,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 8.5,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 14.7,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 6.7,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0.7,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 21.3,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 7,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:005",
+    "provider": "bench",
+    "externalId": "005",
+    "description": "Plant-based rashers (high protein)",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:protein",
+      "allergen:soy"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 134,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 21,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 3.4,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 1,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 6.3,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0.5,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.2,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 800,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:006",
+    "provider": "bench",
+    "externalId": "006",
+    "description": "Walnuts",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:fat",
+      "allergen:nuts"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 654,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 152,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 13.7,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 65.2,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 6.7,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 2.6,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 6.1,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 2,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:007",
+    "provider": "bench",
+    "externalId": "007",
+    "description": "Abalone",
+    "dataType": "Survey (FNDDS)",
+    "publicationDate": "2024-10-31",
+    "foodCode": "26301110",
+    "foodNutrients": [
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 21.2,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 6.12,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 7.46,
+        "unitName": "G"
+      },
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 177,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "221",
+        "name": "Alcohol, ethyl",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "255",
+        "name": "Water",
+        "amount": 62.7,
+        "unitName": "G"
+      },
+      {
+        "number": "262",
+        "name": "Caffeine",
+        "amount": 0,
+        "unitName": "MG"
+      },
+      {
+        "number": "263",
+        "name": "Theobromine",
+        "amount": 0,
+        "unitName": "MG"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "301",
+        "name": "Calcium, Ca",
+        "amount": 39,
+        "unitName": "MG"
+      },
+      {
+        "number": "303",
+        "name": "Iron, Fe",
+        "amount": 3.97,
+        "unitName": "MG"
+      },
+      {
+        "number": "304",
+        "name": "Magnesium, Mg",
+        "amount": 60,
+        "unitName": "MG"
+      },
+      {
+        "number": "305",
+        "name": "Phosphorus, P",
+        "amount": 236,
+        "unitName": "MG"
+      },
+      {
+        "number": "306",
+        "name": "Potassium, K",
+        "amount": 310,
+        "unitName": "MG"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 574,
+        "unitName": "MG"
+      },
+      {
+        "number": "309",
+        "name": "Zinc, Zn",
+        "amount": 1.02,
+        "unitName": "MG"
+      },
+      {
+        "number": "312",
+        "name": "Copper, Cu",
+        "amount": 0.243,
+        "unitName": "MG"
+      },
+      {
+        "number": "317",
+        "name": "Selenium, Se",
+        "amount": 55600,
+        "unitName": "UG"
+      },
+      {
+        "number": "319",
+        "name": "Retinol",
+        "amount": 2,
+        "unitName": "UG"
+      },
+      {
+        "number": "320",
+        "name": "Vitamin A, RAE",
+        "amount": 2,
+        "unitName": "UG"
+      },
+      {
+        "number": "321",
+        "name": "Carotene, beta",
+        "amount": 0,
+        "unitName": "UG"
+      },
+      {
+        "number": "322",
+        "name": "Carotene, alpha",
+        "amount": 0,
+        "unitName": "UG"
+      },
+      {
+        "number": "323",
+        "name": "Vitamin E (alpha-tocopherol)",
+        "amount": 5.95,
+        "unitName": "MG"
+      },
+      {
+        "number": "328",
+        "name": "Vitamin D (D2 + D3)",
+        "amount": 0,
+        "unitName": "UG"
+      },
+      {
+        "number": "334",
+        "name": "Cryptoxanthin, beta",
+        "amount": 0,
+        "unitName": "UG"
+      },
+      {
+        "number": "337",
+        "name": "Lycopene",
+        "amount": 0,
+        "unitName": "UG"
+      },
+      {
+        "number": "338",
+        "name": "Lutein + zeaxanthin",
+        "amount": 0,
+        "unitName": "UG"
+      },
+      {
+        "number": "401",
+        "name": "Vitamin C, total ascorbic acid",
+        "amount": 2,
+        "unitName": "MG"
+      },
+      {
+        "number": "404",
+        "name": "Thiamin",
+        "amount": 0.201,
+        "unitName": "MG"
+      },
+      {
+        "number": "405",
+        "name": "Riboflavin",
+        "amount": 0.118,
+        "unitName": "MG"
+      },
+      {
+        "number": "406",
+        "name": "Niacin",
+        "amount": 1.77,
+        "unitName": "MG"
+      },
+      {
+        "number": "415",
+        "name": "Vitamin B-6",
+        "amount": 0.168,
+        "unitName": "MG"
+      },
+      {
+        "number": "417",
+        "name": "Folate, total",
+        "amount": 5,
+        "unitName": "UG"
+      },
+      {
+        "number": "418",
+        "name": "Vitamin B-12",
+        "amount": 0.77,
+        "unitName": "UG"
+      },
+      {
+        "number": "421",
+        "name": "Choline, total",
+        "amount": 80.7,
+        "unitName": "MG"
+      },
+      {
+        "number": "430",
+        "name": "Vitamin K (phylloquinone)",
+        "amount": 33.8,
+        "unitName": "UG"
+      },
+      {
+        "number": "431",
+        "name": "Folic acid",
+        "amount": 0,
+        "unitName": "UG"
+      },
+      {
+        "number": "432",
+        "name": "Folate, food",
+        "amount": 5,
+        "unitName": "UG"
+      },
+      {
+        "number": "435",
+        "name": "Folate, DFE",
+        "amount": 5,
+        "unitName": "UG"
+      },
+      {
+        "number": "573",
+        "name": "Vitamin E, added",
+        "amount": 0,
+        "unitName": "MG"
+      },
+      {
+        "number": "578",
+        "name": "Vitamin B-12, added",
+        "amount": 0,
+        "unitName": "UG"
+      },
+      {
+        "number": "601",
+        "name": "Cholesterol",
+        "amount": 106,
+        "unitName": "MG"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.877,
+        "unitName": "G"
+      },
+      {
+        "number": "607",
+        "name": "SFA 4:0",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "608",
+        "name": "SFA 6:0",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "609",
+        "name": "SFA 8:0",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "610",
+        "name": "SFA 10:0",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "611",
+        "name": "SFA 12:0",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "612",
+        "name": "SFA 14:0",
+        "amount": 0.031,
+        "unitName": "G"
+      },
+      {
+        "number": "613",
+        "name": "SFA 16:0",
+        "amount": 0.624,
+        "unitName": "G"
+      },
+      {
+        "number": "614",
+        "name": "SFA 18:0",
+        "amount": 0.175,
+        "unitName": "G"
+      },
+      {
+        "number": "617",
+        "name": "MUFA 18:1",
+        "amount": 2.24,
+        "unitName": "G"
+      },
+      {
+        "number": "618",
+        "name": "PUFA 18:2",
+        "amount": 1.77,
+        "unitName": "G"
+      },
+      {
+        "number": "619",
+        "name": "PUFA 18:3",
+        "amount": 0.226,
+        "unitName": "G"
+      },
+      {
+        "number": "620",
+        "name": "PUFA 20:4",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "621",
+        "name": "PUFA 22:6 n-3 (DHA)",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "626",
+        "name": "MUFA 16:1",
+        "amount": 0.043,
+        "unitName": "G"
+      },
+      {
+        "number": "627",
+        "name": "PUFA 18:4",
+        "amount": 0.007,
+        "unitName": "G"
+      },
+      {
+        "number": "628",
+        "name": "MUFA 20:1",
+        "amount": 0.035,
+        "unitName": "G"
+      },
+      {
+        "number": "629",
+        "name": "PUFA 20:5 n-3 (EPA)",
+        "amount": 0.061,
+        "unitName": "G"
+      },
+      {
+        "number": "630",
+        "name": "MUFA 22:1",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "631",
+        "name": "PUFA 22:5 n-3 (DPA)",
+        "amount": 0.051,
+        "unitName": "G"
+      },
+      {
+        "number": "645",
+        "name": "Fatty acids, total monounsaturated",
+        "amount": 2.33,
+        "unitName": "G"
+      },
+      {
+        "number": "646",
+        "name": "Fatty acids, total polyunsaturated",
+        "amount": 2.12,
+        "unitName": "G"
+      }
+    ]
+  },
+  {
+    "id": "bench:008",
+    "provider": "bench",
+    "externalId": "008",
+    "description": "Lettuce",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:vegetable"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 15,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 1.4,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 2.9,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.2,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 1.3,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0.8,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 28,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:009",
+    "provider": "bench",
+    "externalId": "009",
+    "description": "Onion",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:vegetable"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 40,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 1.1,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 9.3,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 1.7,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 4.2,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 4,
+        "unitName": "MG"
+      },
+      {
+        "number": "418",
+        "name": "Vitamin B-12",
+        "amount": 2.4,
+        "unitName": "UG"
+      },
+      {
+        "number": "601",
+        "name": "Cholesterol",
+        "amount": 50,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:010",
+    "provider": "bench",
+    "externalId": "010",
+    "description": "Wholegrain bread",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:carb",
+      "allergen:gluten"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 247,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 10,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 41,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 4.2,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 5,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.8,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 430,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:011",
+    "provider": "bench",
+    "externalId": "011",
+    "description": "Cucumber",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:vegetable"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 15,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 0.7,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 3.6,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 0.5,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 1.7,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 2,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:012",
+    "provider": "bench",
+    "externalId": "012",
+    "description": "Mushrooms",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:vegetable"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 22,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 3.1,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 3.3,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.3,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 1,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 2,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 5,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:013",
+    "provider": "bench",
+    "externalId": "013",
+    "description": "Banana",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:fruit"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 372,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 1.1,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 22.8,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.3,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 2.6,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 12.2,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 1,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:014",
+    "provider": "bench",
+    "externalId": "014",
+    "description": "Sweet potato",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:carb"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 86,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 1.6,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 20.1,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 3,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 4.2,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 55,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:015",
+    "provider": "bench",
+    "externalId": "015",
+    "description": "Tomato",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:vegetable"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 18,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 0.9,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 3.9,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": -0.2,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 1.2,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 2.6,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 5,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:016",
+    "provider": "bench",
+    "externalId": "016",
+    "description": "Pizza (typical margherita)",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:mixed",
+      "allergen:gluten"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 266,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 11,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 33,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 10,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 2.3,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 4,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 4.5,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 600,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:017",
+    "provider": "bench",
+    "externalId": "017",
+    "description": "Chickpeas (canned/drained)",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:legume"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 95,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 5.4,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 12,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 1.9,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 5.4,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 1,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.2,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 240,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:018",
+    "provider": "bench",
+    "externalId": "018",
+    "description": "Potato",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:carb"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 77,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 2,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 17,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 2.2,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0.8,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 6,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:019",
+    "provider": "bench",
+    "externalId": "019",
+    "description": "Smoked cured ham",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:protein"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 125,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 16.8,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 0.5,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 4.4,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0.5,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 1.4,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 3000,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:020",
+    "provider": "bench",
+    "externalId": "020",
+    "description": "Apple",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:fruit"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 52,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 0.3,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 14,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.2,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 2.4,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 10.4,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 1,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:021",
+    "provider": "bench",
+    "externalId": "021",
+    "description": "Lentils (cooked)",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:legume"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 116,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 9,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 20,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.4,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 8,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 1.8,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 2,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:022",
+    "provider": "bench",
+    "externalId": "022",
+    "description": "Rice, dry (white)",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:carb"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 365,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 7.1,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 80,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.7,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 1.3,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.2,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 5,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:023",
+    "provider": "bench",
+    "externalId": "023",
+    "description": "Brussels sprouts",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:vegetable"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 43,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 3.4,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 9,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 0.3,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 3.8,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 2.2,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.1,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 25,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:024",
+    "provider": "bench",
+    "externalId": "024",
+    "description": "Egg, whole",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "tags": [
+      "category:protein",
+      "allergen:egg"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 143,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 12.6,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 0.7,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 9.5,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0.4,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 3.1,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 142,
+        "unitName": "MG"
+      }
+    ]
+  },
+  {
+    "id": "bench:025",
+    "provider": "bench",
+    "externalId": "025",
+    "description": "Quinoa, cooked",
+    "dataType": "Additional ingredient",
+    "publicationDate": "2026-01-04",
+    "lastUpdated": "2026-01-04T00:00:00+00:00",
+    "createdAt": "2026-01-04T00:00:00+00:00",
+    "isCustom": false,
+    "provenance": "Normalised from all_meals_from_chat.json",
+    "tags": [
+      "category:carb"
+    ],
+    "foodNutrients": [
+      {
+        "number": "208",
+        "name": "Energy",
+        "amount": 368,
+        "unitName": "KCAL"
+      },
+      {
+        "number": "203",
+        "name": "Protein",
+        "amount": 14.1,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 64.2,
+        "unitName": "G"
+      },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 6.1,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 7,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.7,
+        "unitName": "G"
+      },
+      {
+        "number": "307",
+        "name": "Sodium, Na",
+        "amount": 5,
+        "unitName": "MG"
+      }
+    ]
+  }
+]

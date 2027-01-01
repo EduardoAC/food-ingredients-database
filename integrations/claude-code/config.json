@@ -1,0 +1,73 @@
+{
+  "$comment": "Claude Code settings for the provider-neutral agents in agents/ and skills in skills/. This is the only Claude-specific file you edit by hand; scripts/build-claude-code.mjs generates .claude/agents/ and .claude/skills/ from it. Models and efforts are starting hypotheses: confirm them with the benchmark (evaluation/AGENTS.md) before relying on them.",
+  "version": 1,
+  "skillPrefix": "fidb-",
+  "agents": {
+    "food-chemist": {
+      "description": "Checks food records for analytical accuracy: units, sums, energy, state vs values, carbohydrate conventions, provenance and licence; grades records A-D. Use for any review of nutrient values.",
+      "model": "opus",
+      "effort": "high",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "color": "blue",
+      "why": "Judgement-heavy and where the benchmark gap is (state, conventions, unit slips)."
+    },
+    "nutrition-scientist": {
+      "description": "Checks biological plausibility of nutrient values, classifies zeros, flags missing bioavailability metadata, ranks nutrients to add and grades evidence for health statements.",
+      "model": "opus",
+      "effort": "high",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "color": "green",
+      "why": "Biology and evidence grading need the strongest reasoning; volume is low."
+    },
+    "dietitian": {
+      "description": "Checks that food records work for real people and products: names and cooking state, allergens inferred from recipes, portions, diet coverage, labels and user safety.",
+      "model": "sonnet",
+      "effort": "medium",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "color": "orange",
+      "why": "Practical checks at moderate depth. Move to opus if the benchmark shows allergen misses."
+    },
+    "data-curator": {
+      "description": "Reviews and maps new food data sources: licence, provenance, conventions, nutrient mapping, identity matching; drafts proposed changes to database/sources only.",
+      "model": "sonnet",
+      "effort": "medium",
+      "tools": ["Read", "Grep", "Glob", "Bash", "Edit", "Write"],
+      "color": "purple",
+      "why": "Structured mapping and checklists. The only agent allowed to edit files, and only database/sources/."
+    },
+    "formulation-scientist": {
+      "description": "Reviews dishes and composite products stored as ingredients, and specifies what recipe and product records must contain (ingredients, yield, retention, allergen roll-up).",
+      "model": "sonnet",
+      "effort": "medium",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "color": "yellow",
+      "why": "Low volume today; structured reasoning."
+    },
+    "qa-validator": {
+      "description": "Runs every deterministic gate (skill lock, composition checks, meal coverage, outliers, citation check, benchmark) on a change and decides release readiness.",
+      "model": "haiku",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "color": "red",
+      "why": "Runs scripts and applies fixed rules; no domain judgement. Cheapest tier."
+    }
+  },
+  "skills": {
+    "composition-checks": {
+      "allowedTools": [
+        "Bash(node skills/composition-checks/scripts/check-records.mjs *)"
+      ]
+    },
+    "outlier-screen": {
+      "allowedTools": [
+        "Bash(node skills/outlier-screen/scripts/outlier-screen.mjs *)"
+      ]
+    },
+    "citation-check": {
+      "allowedTools": [
+        "Bash(node skills/citation-check/scripts/check-citations.mjs *)"
+      ]
+    },
+    "evidence-grading": {},
+    "source-review": {}
+  }
+}

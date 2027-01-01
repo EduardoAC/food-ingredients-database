@@ -37,6 +37,7 @@ export default defineConfig([
     files: ['**/*.md'],
     plugins: { markdown },
     language: 'markdown/commonmark',
+    languageOptions: { frontmatter: 'yaml' },
     extends: ['markdown/recommended']
   },
   {

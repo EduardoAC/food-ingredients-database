@@ -33,6 +33,18 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Verify agents and skills lock
+        run: npm run verify:skills
+
+      - name: Check Claude Code wrappers
+        run: npm run check:claude
+
+      - name: Test skill scripts
+        run: npm run test:skills
+
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Test with coverage
         run: npm run test:coverage
 
