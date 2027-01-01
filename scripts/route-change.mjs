@@ -214,7 +214,9 @@ export function route({ changesText, beforeDir, afterDir, workflows }) {
       (finding) => finding.category === 'scope' && finding.field === 'name'
     )
   }
+  // A manual workflow (0.5 R13) is started by hand, never picked by the router.
   const matched = workflows
+    .filter((workflow) => workflow.trigger?.manual !== true)
     .filter((workflow) =>
       changes.some(
         ({ status, path: file }) =>

@@ -7,7 +7,11 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { globToRegExp, parseChanges } from '../../scripts/route-change.mjs'
+import {
+  globToRegExp,
+  parseChanges,
+  route
+} from '../../scripts/route-change.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const ROUTER = path.join(ROOT, 'scripts/route-change.mjs')
@@ -266,4 +270,34 @@ test('parseChanges and globToRegExp', () => {
     !globToRegExp('database/sources/*.json').test('database/sources/a/x.json')
   )
   assert.ok(globToRegExp('src/**').test('src/a/b.ts'))
+})
+
+test('a manual workflow (data-fix) is never picked, even for a change its draft would make', () => {
+  const definitions = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'workflows/workflows.json'), 'utf-8')
+  ).workflows
+  assert.ok(definitions.some((item) => item.trigger?.manual === true))
+  const picked = route({
+    changesText: `M\t${SOURCE}\n`,
+    beforeDir: path.join(FIXTURE, 'before'),
+    afterDir: path.join(FIXTURE, 'after'),
+    workflows: definitions
+  })
+  assert.deepEqual(picked.workflows, ['data-change'])
+  const onlyManual = route({
+    changesText: `M\t${SOURCE}\n`,
+    beforeDir: path.join(FIXTURE, 'before'),
+    afterDir: path.join(FIXTURE, 'after'),
+    workflows: [
+      {
+        id: 'manual',
+        trigger: {
+          manual: true,
+          paths: ['database/sources/*.json'],
+          statuses: ['M']
+        }
+      }
+    ]
+  })
+  assert.deepEqual(onlyManual.workflows, [])
 })

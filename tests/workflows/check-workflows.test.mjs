@@ -200,11 +200,19 @@ test('data-curator may declare database/sources/*.json as its output', () => {
     skills: ['source-review'],
     inputs: ['database/sources/additional-ingredients.json'],
     output: 'database/sources/additional-ingredients.json',
+    report: 'reports/runs/{run}/draft.md',
     brief: 'Draft the change.'
   }
   workflow(doc).steps.splice(1, 0, curator)
   workflow(doc).budget.agentRuns = 5
   assert.deepEqual(checkDefinitions(doc, { root: ROOT, lock: LOCK }), [])
+  delete curator.report
+  assert.ok(
+    checkDefinitions(doc, { root: ROOT, lock: LOCK }).some((problem) =>
+      problem.includes('needs a report file inside reports/runs/{run}/')
+    )
+  )
+  curator.report = 'reports/runs/{run}/draft.md'
   curator.output = 'database/sources/../../scripts/x.json'
   assert.ok(checkDefinitions(doc, { root: ROOT, lock: LOCK }).length > 0)
 })
@@ -223,3 +231,121 @@ test('an unreadable file or an unknown option exits 2', () => {
   )
   assert.equal(option.status, 2)
 })
+
+// ----------------------------------------------------------- data-fix (0.5 R13, manual triggers)
+
+const fix = (doc) => doc.workflows.find((item) => item.id === 'data-fix')
+const fixStep = (doc, id) => fix(doc).steps.find((item) => item.id === id)
+const problemsOf = (doc) => checkDefinitions(doc, { root: ROOT, lock: LOCK })
+
+test('data-fix is manual, drafts first, routes before every when, and passes', () => {
+  const doc = clone()
+  assert.deepEqual(fix(doc).trigger, { manual: true })
+  assert.deepEqual(
+    fix(doc)
+      .steps.map((item) => item.id)
+      .slice(0, 3),
+    ['draft', 'route', 'run-scripts']
+  )
+  assert.equal(fixStep(doc, 'draft').agent, 'data-curator')
+  assert.ok(fixStep(doc, 'draft').inputs.includes('reference/fdc/'))
+  assert.match(
+    fixStep(doc, 'sync').brief,
+    /mealCoverageDatabase\.test\.ts green/
+  )
+  assert.match(
+    fixStep(doc, 'sync').brief,
+    /never a reason to widen the tolerance/
+  )
+  assert.deepEqual(problemsOf(doc), [])
+})
+
+const FIX_FIXTURES = [
+  [
+    'a manual trigger with paths',
+    (doc) => {
+      fix(doc).trigger.paths = ['database/sources/*.json']
+    },
+    /a manual trigger is exactly \{ "manual": true \}/
+  ],
+  [
+    'a manual trigger that is false',
+    (doc) => {
+      fix(doc).trigger.manual = false
+    },
+    /a manual trigger is exactly/
+  ],
+  [
+    'a manual workflow with no draft step',
+    (doc) => {
+      delete fixStep(doc, 'draft').output
+      fixStep(doc, 'draft').output = 'reports/runs/{run}/draft.md'
+      delete fixStep(doc, 'draft').report
+    },
+    /a manual workflow needs a data-curator step that drafts a source file/
+  ],
+  [
+    'two route steps',
+    (doc) => {
+      fix(doc).steps.splice(2, 0, {
+        ...fixStep(doc, 'route'),
+        id: 'route-again'
+      })
+    },
+    /one route step at most/
+  ],
+  [
+    'a route step after a step with a when',
+    (doc) => {
+      const steps = fix(doc).steps
+      const route = steps.splice(1, 1)[0]
+      route.inputs = ['draft']
+      steps.splice(
+        steps.findIndex((item) => item.id === 'nutrition-scientist') + 1,
+        0,
+        route
+      )
+    },
+    /the route step must come before every step with a when/
+  ],
+  [
+    'a route step with no draft before it',
+    (doc) => {
+      workflow(doc).steps.splice(0, 0, {
+        id: 'route',
+        kind: 'route',
+        output: 'reports/runs/{run}/run.json',
+        brief: 'Route.'
+      })
+    },
+    /a route step needs an earlier data-curator step/
+  ],
+  [
+    "the reference store as another agent's input",
+    (doc) => {
+      fixStep(doc, 'food-chemist').inputs.push('reference/fdc/')
+    },
+    /only data-curator takes reference\/fdc\/ as an input/
+  ],
+  [
+    'a report field on a step that drafts nothing',
+    (doc) => {
+      fixStep(doc, 'food-chemist').report = 'reports/runs/{run}/x.md'
+    },
+    /only a step that drafts a source file has a report field/
+  ]
+]
+
+for (const [name, change, expected] of FIX_FIXTURES) {
+  test(`check-workflows fails: ${name}`, () => {
+    const doc = clone()
+    change(doc)
+    const problems = problemsOf(doc)
+    assert.ok(
+      problems.some((problem) => expected.test(problem)),
+      problems.join('\n')
+    )
+    const result = runCli(doc)
+    assert.equal(result.status, 1)
+  })
+}

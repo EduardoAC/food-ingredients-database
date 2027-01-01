@@ -5,7 +5,8 @@ and agents run for a kind of change, in what order, on which inputs, and which c
 decide that the work was done right. The definitions are provider-neutral; any runtime can
 follow them by hand, and the scripts below do the bookkeeping.
 
-- `workflows.json`: the definitions, one JSON file (D1). Today only `data-change`.
+- `workflows.json`: the definitions, one JSON file (D1): `data-change` (a change that
+  already exists) and `data-fix` (a correction drafted inside the run).
 - The scripts that use them live in `scripts/`: `route-change.mjs` (which workflow, which
   flags), `workflow.mjs` (plan, start, run the scripts, check reports, decide gates) and
   `check-workflows.mjs` (`npm run check:workflows`, the static check).
@@ -68,14 +69,18 @@ parentheses). A step whose `when` is false is `skipped`, with the reason recorde
 ### Fields
 
 - Workflow: `id`, `version`, `description`, `trigger` (`paths` globs, `statuses` from
-  `git diff --name-status`), `flags`, `steps`, `stopOn`, `budget`, `hookMode`.
+  `git diff --name-status`; or exactly `{ "manual": true }`), `flags`, `steps`, `stopOn`,
+  `budget`, `hookMode`.
 - `budget`: `agentRuns` (the agent steps that may run) plus `hookRetries` (retries the
   completion hook may ask for, one per agent, D3). Increment 2 enforces the retries.
 - `hookMode`: `record` (the completion hook records check results, D2) or `block`.
   Increment 1 has no hook; `check` is run by hand.
-- Step: `id`, `kind` (`script`, `agent`, `check`, `gate`, `maintainer`), `agent`, `skills`
-  (skill ids the step must have run), `inputs` (repository paths or earlier step ids),
-  `output` (inside `reports/runs/{run}/`), `when`, `parallelGroup`, `brief`.
+- Step: `id`, `kind` (`script`, `route`, `agent`, `check`, `gate`, `maintainer`), `agent`,
+  `skills` (skill ids the step must have run, checked against the report's `skillRuns`),
+  `inputs` (repository paths, earlier step ids, or `reference/fdc/` for data-curator),
+  `output` (inside `reports/runs/{run}/`, or a `database/sources/*.json` draft for
+  data-curator, which then also has a `report` path), `when`, `parallelGroup`, `brief`.
+- A `route` step needs an earlier draft step and comes before every step with a `when`.
 
 ## Run a workflow by hand, with any provider
 
@@ -121,6 +126,47 @@ From the repository root, on the branch with the change:
 
 In Claude Code, run in the default permission mode, so the permission prompts hold the agents
 to their envelopes (`integrations/claude-code/AGENTS.md`).
+
+## `data-fix`
+
+Started by hand (`trigger: { "manual": true }`; the router never picks it), for a correction
+that starts from a request rather than from a diff. The draft happens inside the run, so the
+runner hashes the source before it and after it.
+
+```text
+draft (data-curator writes the source file from reference/fdc/; report draft.md)
+  → route (flags from the base copy against the draft; run by run-scripts)
+  → run-scripts → food-chemist → review group (when decided by route) → check → gates
+  → sync (maintainer; npm test, meal coverage green)
+```
+
+- `start data-fix --base <sha> --targets ing_a,ing_b` records the targets, copies the source
+  file to `reports/runs/<id>/base/`, and needs the reference store. It takes no `--flags`:
+  steps with a `when` stay pending ("waits for the route step") until `run-scripts` runs the
+  route step, which records the flags in `run.json`.
+- `check <id> draft reports/runs/<id>/draft.md` runs the value check below, then makes the
+  draft's hash the baseline, so any later edit still fails `gates`. The draft can't be
+  checked again once a later step ran: start a new run.
+- `gates` is `ready` only if the draft's value check passed; its warnings become conditions.
+
+### Value check (R12)
+
+For the draft step, and for any report with `proposedValues`:
+
+1. Each proposal's `source` is a `fdc:<id>` the store holds, cited as `verified` in a finding,
+   never the record itself (a citation-check `self_sourced_value` warning fails it too).
+2. The store amount for `nutrient`, after the derivation (`copied`, or `converted` by
+   `kj_to_kcal`, `salt_to_sodium`, `mg_to_ug`, `ug_to_mg`), agrees with `value` within half a
+   unit of the last digit the source file writes. A core field must be its own nutrient and
+   unit (`carbsPer100g` is 205 in g).
+3. For the draft: every changed number has exactly one proposal with the same target, field
+   and value; every proposal is in the diff; every other change (a name, tags, a number set to
+   null) has a finding on that record naming the field; only targets change; `meta` doesn't.
+4. A record's core values come from one reference record. A value that keeps its old number,
+   or comes from a second record, is a warning unless a finding names that field.
+
+Each failure fails the step with the field named. A record with no reference record stays
+unchanged with a `needs-source` finding (D15).
 
 ## Reference store
 

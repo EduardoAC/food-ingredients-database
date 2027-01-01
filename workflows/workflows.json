@@ -18,7 +18,10 @@
         "newSource"
       ],
       "stopOn": "any-failure",
-      "budget": { "agentRuns": 4, "hookRetries": 4 },
+      "budget": {
+        "agentRuns": 4,
+        "hookRetries": 4
+      },
       "hookMode": "record",
       "steps": [
         {
@@ -111,6 +114,145 @@
           "inputs": ["gates"],
           "output": "reports/runs/{run}/run.json",
           "brief": "Maintainer only, after gates say ready: re-import the source through the sync flow (npm run sync:foods -- --provider additional-ingredients --throttleMs 0), review the diff, then record it with node scripts/workflow.mjs confirm <run> sync --by <name>."
+        }
+      ]
+    },
+    {
+      "id": "data-fix",
+      "version": "1.0.0",
+      "description": "A correction that starts from a request: data-curator drafts it in the source file from the local reference store, the route step computes the flags from the draft, then the scripts, the food-chemist and the review agents the draft needs, every check (including the value check), the gates, and the sync by the maintainer. Started by hand with --targets.",
+      "trigger": {
+        "manual": true
+      },
+      "flags": [
+        "nutrientsChanged",
+        "zerosChanged",
+        "namesOrTagsChanged",
+        "compositesInvolved",
+        "newSource"
+      ],
+      "stopOn": "any-failure",
+      "budget": {
+        "agentRuns": 5,
+        "hookRetries": 5
+      },
+      "hookMode": "record",
+      "steps": [
+        {
+          "id": "draft",
+          "kind": "agent",
+          "agent": "data-curator",
+          "skills": ["composition-checks", "outlier-screen"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "reference/fdc/"
+          ],
+          "output": "database/sources/additional-ingredients.json",
+          "report": "reports/runs/{run}/draft.md",
+          "brief": "Correct the run's target records (run.json targets) in the source file from the local reference store (reference/fdc/), as your envelope says: one reference record per food, a proposedValues entry for every number you change, and no change with a needs-source finding where no reference record is the same food. Edit only the source file. Run composition-checks and outlier-screen on your draft. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "route",
+          "kind": "route",
+          "inputs": ["draft"],
+          "output": "reports/runs/{run}/run.json",
+          "brief": "node scripts/workflow.mjs run-scripts <run> runs route-change on the run's base copy against the drafted file and records the flags in run.json; the later when expressions are decided from them."
+        },
+        {
+          "id": "run-scripts",
+          "kind": "script",
+          "skills": ["composition-checks", "outlier-screen"],
+          "inputs": ["database/sources/additional-ingredients.json", "route"],
+          "output": "reports/runs/{run}/scripts/",
+          "brief": "Run composition-checks and outlier-screen on the source file; node scripts/workflow.mjs run-scripts does this and records the output hashes."
+        },
+        {
+          "id": "food-chemist",
+          "kind": "agent",
+          "agent": "food-chemist",
+          "skills": ["composition-checks", "outlier-screen"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "draft",
+            "run-scripts"
+          ],
+          "output": "reports/runs/{run}/food-chemist.md",
+          "brief": "Review the records this fix changes, and the ones it leaves unchanged as needing a source. Use the script outputs as the script output and data-curator's draft report for the proposals; the runner's value check in run.json says whether each proposal matches its reference record. Don't rerun the scripts. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "nutrition-scientist",
+          "kind": "agent",
+          "agent": "nutrition-scientist",
+          "skills": ["composition-checks"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "draft",
+            "run-scripts",
+            "food-chemist"
+          ],
+          "output": "reports/runs/{run}/nutrition-scientist.md",
+          "when": "nutrientsChanged || zerosChanged",
+          "parallelGroup": "review",
+          "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "dietitian",
+          "kind": "agent",
+          "agent": "dietitian",
+          "skills": ["composition-checks"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "draft",
+            "run-scripts",
+            "food-chemist"
+          ],
+          "output": "reports/runs/{run}/dietitian.md",
+          "when": "namesOrTagsChanged || zerosChanged",
+          "parallelGroup": "review",
+          "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "formulation-scientist",
+          "kind": "agent",
+          "agent": "formulation-scientist",
+          "skills": ["composition-checks"],
+          "inputs": [
+            "database/sources/additional-ingredients.json",
+            "draft",
+            "run-scripts",
+            "food-chemist"
+          ],
+          "output": "reports/runs/{run}/formulation-scientist.md",
+          "when": "compositesInvolved",
+          "parallelGroup": "review",
+          "brief": "Review the composite records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message."
+        },
+        {
+          "id": "check",
+          "kind": "check",
+          "inputs": [
+            "draft",
+            "food-chemist",
+            "nutrition-scientist",
+            "dietitian",
+            "formulation-scientist"
+          ],
+          "output": "reports/runs/{run}/run.json",
+          "brief": "Check every agent report with node scripts/workflow.mjs check <run> <step> <report>: contract, citations, agent and version, cited script findings, input hashes, and for the draft the value check (R12)."
+        },
+        {
+          "id": "gates",
+          "kind": "gate",
+          "inputs": ["check"],
+          "output": "reports/runs/{run}/gates.json",
+          "brief": "Decide readiness with node scripts/workflow.mjs gates <run>. Ready needs the draft's value check to pass."
+        },
+        {
+          "id": "sync",
+          "kind": "maintainer",
+          "inputs": ["gates"],
+          "output": "reports/runs/{run}/run.json",
+          "brief": "Maintainer only, after gates say ready: re-import the source through the sync flow (npm run sync:foods -- --provider additional-ingredients --throttleMs 0), then run npm test and keep tests/local/mealCoverageDatabase.test.ts green. A meal that drifts out of tolerance is a finding to review, never a reason to widen the tolerance. Review the diff, then record it with node scripts/workflow.mjs confirm <run> sync --by <name>."
         }
       ]
     }
