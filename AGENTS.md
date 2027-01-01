@@ -21,13 +21,13 @@ disguised as zero: the same rules make it usable as **training data**
 
 ## Context map
 
-| Read this                                                                                    | When you are…                                                       |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [docs/context/architecture.md](docs/context/architecture.md)                                 | changing sync, adapters, providers, CLI, build or exports           |
-| [docs/context/data-model.md](docs/context/data-model.md)                                     | touching records, ids, nutrients, shards or the ingredient source   |
-| [docs/context/ingredient-nutrients-mapping.md](docs/context/ingredient-nutrients-mapping.md) | mapping nutrients to app fields, scaling per 100 g, unit conversion |
-| [docs/context/training-dataset-roadmap.md](docs/context/training-dataset-roadmap.md)         | adding data, sources, quality checks or exports for training        |
-| [docs/context/known-issues.md](docs/context/known-issues.md)                                 | before fixing a bug or building on top of an existing behaviour     |
+| Read this                                                                                    | When you are…                                                          |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [docs/context/architecture.md](docs/context/architecture.md)                                 | changing sync, adapters, providers, CLI, build, exports; target design |
+| [docs/context/data-model.md](docs/context/data-model.md)                                     | touching records, ids, nutrients, shards or the ingredient source      |
+| [docs/context/ingredient-nutrients-mapping.md](docs/context/ingredient-nutrients-mapping.md) | mapping nutrients to app fields, scaling per 100 g, unit conversion    |
+| [docs/context/training-dataset-roadmap.md](docs/context/training-dataset-roadmap.md)         | adding data, sources, quality checks or exports for training           |
+| [docs/context/known-issues.md](docs/context/known-issues.md)                                 | before fixing a bug or building on top of an existing behaviour        |
 
 Each main folder also has its own `AGENTS.md` with what lives there, its rules and how to extend
 it. **Before changing files in a folder, read its `AGENTS.md`** (and the ones in the folders above
