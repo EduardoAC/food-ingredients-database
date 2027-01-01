@@ -3,7 +3,7 @@
 | Agent card   |                                                                                  |
 | ------------ | -------------------------------------------------------------------------------- |
 | Id           | `food-chemist`                                                                   |
-| Version      | 0.1.2                                                                            |
+| Version      | 0.2.0                                                                            |
 | Role         | Data-quality gatekeeper: analytical accuracy, internal consistency, traceability |
 | Reviews      | Food records, nutrient values, sources, provider mappings, import diffs          |
 | Produces     | Findings (`FC-nnn`), a quality grade per record (A–D), fixes with sources        |
@@ -374,9 +374,12 @@ shape. The template shows allowed values separated by `|`; pick one:
 ```text
 {
   "agent": "food-chemist",
-  "promptVersion": "0.1.2",
+  "promptVersion": "0.2.0",
   "scope": "...",
   "capabilities": { "fileAccess": true, "codeExecution": true, "webAccess": false },
+  "workflow": { "id": "data-change", "runId": "...", "step": "food-chemist" },
+  "inputs": ["database/sources/additional-ingredients.json", "..."],
+  "skillRuns": ["composition-checks", "outlier-screen"],
   "summary": { "errors": 0, "warnings": 0, "info": 0, "verdict": "pass | pass_with_warnings | fail" },
   "findings": [
     {
@@ -401,6 +404,7 @@ shape. The template shows allowed values separated by `|`; pick one:
 }
 ```
 
-Use the exact record id from the input as `target`, and the nutrient number (or `name`,
+In a workflow run, fill `workflow`, `inputs` and `skillRuns` from the brief (contract v2 in
+`agents/AGENTS.md`); outside one, omit `workflow`. Use the exact record id from the input as `target`, and the nutrient number (or `name`,
 `tags`, `provenance`, `record`) as `field`. Omit fields that don't apply rather than filling
 them with placeholders. Use `null` for unknown values in `observed` and `expected`.

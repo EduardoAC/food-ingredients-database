@@ -216,7 +216,7 @@
   },
   "agents": {
     "agents/data-curator.md": {
-      "sha256": "ebfd7d77c4e99c7e44aab7fd773fe7fc67152d78ad07ad00f401fb0facda40c5",
+      "sha256": "66ff295c942352388a8dd9f1507441058fd436ef1967e163d7aaef90da56f5eb",
       "skills": [
         "composition-checks",
         "outlier-screen",
@@ -224,13 +224,13 @@
       ]
     },
     "agents/dietitian.md": {
-      "sha256": "09a502312c9a15eae825d3bd6f5ff9dcffb05ede0a9c7ccf1703071cd32c0a6c",
+      "sha256": "8d87781b861abc419f5a53788a8316fcd5e67d02ecaaff2cb6a67d157f9e3984",
       "skills": [
         "composition-checks"
       ]
     },
     "agents/food-chemist.md": {
-      "sha256": "c60c5d18e7d587111709dae6f989d570ceea636123a04a140991f1364e90da82",
+      "sha256": "75572682a36d43981dfd73996dfc83f83b6b1bda19953ed427f9743a2c71f94d",
       "skills": [
         "composition-checks",
         "outlier-screen",
@@ -238,21 +238,21 @@
       ]
     },
     "agents/formulation-scientist.md": {
-      "sha256": "26ba777b099804145adfa1901bec321044bed5153730a5790db8e4b66e273c8d",
+      "sha256": "fe20bfc508602b22e6ce2ead7a7cbe838dd2cc7ac2ae770fed519b85beec8973",
       "skills": [
         "composition-checks",
         "source-review"
       ]
     },
     "agents/nutrition-scientist.md": {
-      "sha256": "e1f8af75c405058815336ebbdaa0ee13983262bc305cc1a2af10bf567bdb01e0",
+      "sha256": "9c64a6af5ca218220f08f789d837d84a3f60c5d55cb5920cbac85d66c14fb0d6",
       "skills": [
         "composition-checks",
         "evidence-grading"
       ]
     },
     "agents/qa-validator.md": {
-      "sha256": "12ce0bc8f3f80fcc90cdc7a33f72b03f0a727437019eb1b2fe60930a42a37879",
+      "sha256": "11428bfce7fa56c8e25859feb32ec614c1eea405925fec6b42f160293da8c990",
       "skills": [
         "citation-check",
         "composition-checks",
@@ -261,7 +261,7 @@
     }
   },
   "guides": {
-    "agents/AGENTS.md": "4413242f81dee5d70269d5440d812de534365b107bc277f91bad588f70dcc28e",
+    "agents/AGENTS.md": "fc35d5fd07248fe7b55442ee00ecc5b5b72952035b44efc231be0285475cdbd6",
     "skills/AGENTS.md": "bb8aeb3e660f713eec6d7cbf7ea4dd7a14cab4ff24723fd9b3e779f645836dd9"
   },
   "workflowCode": {

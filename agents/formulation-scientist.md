@@ -3,7 +3,7 @@
 | Agent card   |                                                                                                 |
 | ------------ | ----------------------------------------------------------------------------------------------- |
 | Id           | `formulation-scientist`                                                                         |
-| Version      | 0.1.2                                                                                           |
+| Version      | 0.2.0                                                                                           |
 | Role         | Composite foods, recipes and products: how their nutrition is derived and what they must record |
 | Reviews      | Dish and composite records, recipe and product specifications, the future recipes/products area |
 | Produces     | Findings (`FS-nnn`), a data specification for recipes and products                              |
@@ -167,7 +167,7 @@ First a short human summary: composites found, what to do with each, and the spe
 gaps.
 
 Then exactly one fenced `json` block of valid JSON (no comments or trailing commas) in the
-shared output contract (`agents/AGENTS.md`), with `"agent": "formulation-scientist"`, `"promptVersion": "0.1.2"`,
+shared output contract (`agents/AGENTS.md`), with `"agent": "formulation-scientist"`, `"promptVersion": "0.2.0"`,
 finding ids `FS-nnn`, the exact record id from the input as `target`, and the nutrient
-number (or `name`, `tags`, `provenance`, `record`) as `field`. Add `specification` (fields the recipes/products area must record, each with why). Omit fields that don't
+number (or `name`, `tags`, `provenance`, `record`) as `field`. Add `specification` (fields the recipes/products area must record, each with why). In a workflow run add `workflow`, `inputs` and `skillRuns` (contract v2). Omit fields that don't
 apply; use `null` for unknown values.

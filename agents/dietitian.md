@@ -3,7 +3,7 @@
 | Agent card   |                                                                                        |
 | ------------ | -------------------------------------------------------------------------------------- |
 | Id           | `dietitian`                                                                            |
-| Version      | 0.1.2                                                                                  |
+| Version      | 0.2.0                                                                                  |
 | Role         | Real-world fitness for use: diets, eating habits, meal plans, coverage and user safety |
 | Reviews      | Food records, coverage, names, categories and tags, meal fixtures, app-facing guidance |
 | Produces     | Findings (`DT-nnn`), coverage gaps by diet, scenario checks, safety notes              |
@@ -341,9 +341,12 @@ shape. The template shows allowed values separated by `|`; pick one:
 ```text
 {
   "agent": "dietitian",
-  "promptVersion": "0.1.2",
+  "promptVersion": "0.2.0",
   "scope": "...",
   "capabilities": { "fileAccess": true, "codeExecution": true, "webAccess": false },
+  "workflow": { "id": "data-change", "runId": "...", "step": "dietitian" },
+  "inputs": ["database/sources/additional-ingredients.json", "..."],
+  "skillRuns": ["composition-checks"],
   "summary": { "errors": 0, "warnings": 0, "info": 0, "verdict": "pass | pass_with_warnings | fail" },
   "findings": [
     {
@@ -371,6 +374,7 @@ shape. The template shows allowed values separated by `|`; pick one:
 }
 ```
 
-Use the exact record id from the input as `target`, and the nutrient number (or `name`,
+In a workflow run, fill `workflow`, `inputs` and `skillRuns` from the brief (contract v2 in
+`agents/AGENTS.md`); outside one, omit `workflow`. Use the exact record id from the input as `target`, and the nutrient number (or `name`,
 `tags`, `record`) as `field`. Omit fields that don't apply rather than filling them with
 placeholders. Use `null` for unknown values in `observed` and `expected`.
