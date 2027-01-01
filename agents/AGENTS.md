@@ -92,6 +92,35 @@ Agent-specific additions: `recordGrades` (food-chemist, composition-checks),
 `scenarios` (dietitian), `sourceReview` and `mapping` (data-curator), `specification`
 (formulation-scientist), `gates` and `release` (qa-validator). Only `error` blocks a change.
 
+### Citations, severity and the final message
+
+`skills/citation-check` checks every report against these rules (run it with `--input` for the
+record files and `--findings` for the script outputs the agent was given).
+
+- **How to cite.** Every source has an `id` the check can resolve:
+  - a record you read: `id` is the exact record id from the input, `name` is the file it came
+    from
+  - a repository file: `id` is its repository path
+  - a script result: cite its `DC-`/`OS-` id in `evidence`, and as a source if you rely on it
+  - an FDC record: its FDC id, with the release in `name`
+
+  Mark a source `verified` only if you read it in this run. Files under `reports/` are not
+  sources: cite their finding ids.
+
+- **Knowledge is not a source.** Something you know but didn't read in this run goes in
+  `evidence`, marked "from memory". It is never a source without an id, and it never sets a
+  value. It can raise a doubt only, so the severity rule caps it.
+- **Severity follows the evidence:**
+  - `error`: the data in this run prove it, such as fibre above carbohydrate by difference,
+    or arithmetic that fits only one reading beyond the validator's error threshold
+  - `warning`: strongly indicated by the data but not proven, such as energy that fits only
+    the other convention within the warning band; say what would confirm it
+  - `info` or an open question: knowledge from memory alone, or a schema suggestion
+- **The final message is the complete report:** the prose plus the fenced `json` block, with
+  nothing after it. No one-line summary at the end.
+- **Tools:** read and filter files with the runtime's file tools (Read and Grep in Claude
+  Code). Use the shell only for the commands the agent's envelope lists.
+
 ## Editing agents
 
 - Keep them provider-agnostic and self-contained; the envelope, quality bar and output

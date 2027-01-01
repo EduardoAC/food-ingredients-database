@@ -216,7 +216,7 @@
   },
   "agents": {
     "agents/data-curator.md": {
-      "sha256": "524d67dac41d65044a8fdbbe00063b088ba4cfafd55ef86dff3bf251bbdaa019",
+      "sha256": "94179a0baf7b0ec3799e16e899695c8a9a2ad3cdeb0b83be4898bde7932af918",
       "skills": [
         "composition-checks",
         "outlier-screen",
@@ -224,13 +224,13 @@
       ]
     },
     "agents/dietitian.md": {
-      "sha256": "fe380f3eff41bb23bad2577cdc226c3179f5d8955ca3f42ed4b6cc1819e2f177",
+      "sha256": "14ad419e20e0bc8f98bbae78e2ee95af182d17fe9777a58fd4d0af729b2c7c07",
       "skills": [
         "composition-checks"
       ]
     },
     "agents/food-chemist.md": {
-      "sha256": "f5ed67a18aa85481881c550b31c6014a644fd4791fcf58630a1774bd5c9fb532",
+      "sha256": "3aae14c54cd1bd3ae647eff59cd09b2fc26f390b79289c70c556d5d3190ab356",
       "skills": [
         "composition-checks",
         "outlier-screen",
@@ -238,21 +238,21 @@
       ]
     },
     "agents/formulation-scientist.md": {
-      "sha256": "c2352297f774f36e2fbba4d094c231fa5c8e46866ed96a726fb5fda2e266f2e3",
+      "sha256": "70e02b7bb6d39160c0ef0c90040b0ddacb5541503b3ddfcc7280e9c294f009fd",
       "skills": [
         "composition-checks",
         "source-review"
       ]
     },
     "agents/nutrition-scientist.md": {
-      "sha256": "4a8cf15b883a17122c5de7ad2067a0faae12b58988aa22b9dc383961afaaf7c8",
+      "sha256": "f7ff78757ca3390cd7f9a3218e34138212e80e5515ffbe1e47111165397112b6",
       "skills": [
         "composition-checks",
         "evidence-grading"
       ]
     },
     "agents/qa-validator.md": {
-      "sha256": "37d85f6e5da56ec9e2d618ff7f8f879e7cd5caba06bd286fcd26f69055268863",
+      "sha256": "f10465a90dde328c39b1b56d549bddff86b472cc5aaaf89ba19f6c0ba3c68bbb",
       "skills": [
         "citation-check",
         "composition-checks",
@@ -261,7 +261,7 @@
     }
   },
   "guides": {
-    "agents/AGENTS.md": "fa77a634c4f0c4c2fa82fff086876034c032983d2c80c0ced1c550b4fa49fcd4",
+    "agents/AGENTS.md": "58895f1fa2e842768bc3266f8ca132d70d689177ea955f9bb21d9322eeb7faed",
     "skills/AGENTS.md": "c59d475ed2effa2b6e6b52f56a13d2430cc54549f9292d320572d72af8acf95d"
   }
 }
