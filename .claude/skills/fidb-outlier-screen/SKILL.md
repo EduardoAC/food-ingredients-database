@@ -29,6 +29,10 @@ node skills/outlier-screen/scripts/outlier-screen.mjs <input> --format json
 Options: `--group category|dataType|none` (default `category`, from `category:` tags),
 `--min-group 5` (smaller groups are skipped), `--threshold 3.5`.
 
+`--out <file>` writes the report to a file instead of stdout. The path must resolve inside
+`reports/` under the working directory (no `..`, no link out); missing folders there are
+created. Any other path is refused with exit 2, and nothing is written.
+
 ## Method
 
 For each group and each core nutrient with at least `--min-group` values:

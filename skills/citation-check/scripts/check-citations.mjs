@@ -20,7 +20,8 @@
  *
  * It does not resolve identifiers online (no network by project policy); "well formed" is not
  * "exists". No dependencies, Node 18+, no environment variables; reads the given files and
- * writes only to stdout or --out.
+ * writes only to stdout or to --out, which must resolve inside <working directory>/reports/
+ * (composition-checks' resolveOutPath; a refused --out exits 2 and writes nothing).
  *
  * Usage:
  *   node skills/citation-check/scripts/check-citations.mjs <report> [<report> ...] [--store database/fdc]
@@ -30,9 +31,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { loadRecords } from '../../composition-checks/scripts/check-records.mjs'
+import {
+  loadRecords,
+  resolveOutPath,
+  writeOut
+} from '../../composition-checks/scripts/check-records.mjs'
 
-export const TOOL_VERSION = '1.1.0'
+export const TOOL_VERSION = '1.2.0'
 
 const DOI = /^10\.\d{4,9}\/\S+$/i
 const PMID = /^\d{1,9}$/
@@ -622,6 +627,15 @@ function main(argv) {
     console.error(USAGE)
     return 2
   }
+  let outPath
+  if (values.has('--out')) {
+    try {
+      outPath = resolveOutPath(option('--out'))
+    } catch (error) {
+      console.error(`${error.message}\n${USAGE}`)
+      return 2
+    }
+  }
   let result
   try {
     const storeIds = loadStoreIds(option('--store'))
@@ -650,8 +664,7 @@ function main(argv) {
   ].join('\n')
   const output =
     option('--format') === 'json' ? JSON.stringify(result, null, 2) : text
-  const out = option('--out')
-  if (out) fs.writeFileSync(out, `${output}\n`)
+  if (outPath) writeOut(outPath, `${output}\n`)
   else console.log(output)
   return result.summary.errors > 0 && !args.includes('--no-fail') ? 1 : 0
 }

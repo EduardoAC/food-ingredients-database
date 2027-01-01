@@ -4,7 +4,7 @@ description: Offline integrity gate for agent reports. Flags sources without ide
 license: Apache-2.0
 compatibility: Node 18+. Offline. No dependencies, no environment variables.
 metadata:
-  version: '1.1.0'
+  version: '1.2.0'
   origin: original
 ---
 
@@ -32,6 +32,9 @@ paths are checked against the files there. The exit code is 1 when any error is 
 - `--findings <file>` (repeatable): the script outputs the agent was given
   (composition-checks, outlier-screen). Cited `DC-`/`OS-` ids are checked against them.
 - `--store <dir>`: FDC ids found in the local store count as local sources.
+- `--out <file>` writes the report to a file instead of stdout. The path must resolve inside
+  `reports/` under the working directory (no `..`, no link out); missing folders there are
+  created. Any other path is refused with exit 2, and nothing is written.
 
 ## How agents cite
 

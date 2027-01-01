@@ -8,8 +8,9 @@
  * some foods really are extreme (salt, oils, organ meats).
  *
  * No package dependencies, Node 18+, no network, no environment variables. Reads the input path
- * and writes only to stdout or --out. Requires the composition-checks skill (its record loader);
- * the lock declares this under requiresSkills.
+ * and writes only to stdout or to --out, which must resolve inside <working directory>/reports/
+ * (a refused --out exits 2 and writes nothing). Requires the composition-checks skill (its record
+ * loader and --out check); the lock declares this under requiresSkills.
  *
  * Usage:
  *   node skills/outlier-screen/scripts/outlier-screen.mjs <input> [--group category|dataType|none]
@@ -18,11 +19,14 @@
  * <input> accepts the same forms as composition-checks (store directory, shard or record array,
  * or the tracked source document).
  */
-import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { loadRecords } from '../../composition-checks/scripts/check-records.mjs'
+import {
+  loadRecords,
+  resolveOutPath,
+  writeOut
+} from '../../composition-checks/scripts/check-records.mjs'
 
-export const TOOL_VERSION = '1.0.0'
+export const TOOL_VERSION = '1.1.0'
 
 /** Nutrients screened by default: the core 8, where every record has values. */
 export const DEFAULT_NUTRIENTS = {
@@ -166,11 +170,20 @@ function main(argv) {
     ['--group', '--min-group', '--threshold', '--format', '--out'].map(option)
   )
   const input = args.find((arg) => !arg.startsWith('--') && !values.has(arg))
+  const usage =
+    'Usage: node skills/outlier-screen/scripts/outlier-screen.mjs <input> [--group category|dataType|none] [--min-group 5] [--threshold 3.5] [--format json|text] [--out <file>]'
   if (!input) {
-    console.error(
-      'Usage: node skills/outlier-screen/scripts/outlier-screen.mjs <input> [--group category|dataType|none] [--min-group 5] [--threshold 3.5] [--format json|text] [--out <file>]'
-    )
+    console.error(usage)
     return 2
+  }
+  let outPath
+  if (args.includes('--out')) {
+    try {
+      outPath = resolveOutPath(option('--out'))
+    } catch (error) {
+      console.error(`${error.message}\n${usage}`)
+      return 2
+    }
   }
   let report
   try {
@@ -194,8 +207,7 @@ function main(argv) {
   ].join('\n')
   const output =
     option('--format') === 'json' ? JSON.stringify(report, null, 2) : text
-  const out = option('--out')
-  if (out) fs.writeFileSync(out, `${output}\n`)
+  if (outPath) writeOut(outPath, `${output}\n`)
   else console.log(output)
   return 0
 }

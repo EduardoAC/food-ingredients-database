@@ -133,14 +133,14 @@
       "origin": "original",
       "inspiredBy": [],
       "license": "Apache-2.0",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "reviewed": "2027-01-01",
       "network": "none",
       "dependencies": [],
       "runtime": "node>=18",
       "files": {
-        "SKILL.md": "d6ecd92c70f24a3319d1e1de9c1426ce2a840cb94b56c12c9ad8c73705561d9a",
-        "scripts/check-records.mjs": "67431e56ffd3646c093c16150c9d656dad6856cbc16b38efbf1b4c344b354ebc"
+        "SKILL.md": "82b027d3a2c5c2e9a3109d358c668aae6daba9735510d1b5518431a33969b025",
+        "scripts/check-records.mjs": "5b53ffaad7dc09eeb2586e7f67501183fb331381926e501c941cb3ff311bb49a"
       }
     },
     "outlier-screen": {
@@ -148,25 +148,6 @@
       "inspiredBy": [
         "kdense-skills",
         "kdense-agents"
-      ],
-      "license": "Apache-2.0",
-      "version": "1.0.0",
-      "reviewed": "2027-01-01",
-      "network": "none",
-      "dependencies": [],
-      "requiresSkills": [
-        "composition-checks"
-      ],
-      "runtime": "node>=18",
-      "files": {
-        "SKILL.md": "9fb0bab0a91a23b222e3f34edeba76db07bd214511272a0a954d159740891b01",
-        "scripts/outlier-screen.mjs": "5ffc823507ec5d7dfa3ed120997df011bc372487d02ddf88c0e5df449119c520"
-      }
-    },
-    "citation-check": {
-      "origin": "original",
-      "inspiredBy": [
-        "pangenome-food"
       ],
       "license": "Apache-2.0",
       "version": "1.1.0",
@@ -178,8 +159,27 @@
       ],
       "runtime": "node>=18",
       "files": {
-        "SKILL.md": "97f5bd1dfc9c456cd1d35d18aecc1f01ef5f002974ba58ad9ac8b1ca4db70d6d",
-        "scripts/check-citations.mjs": "bc536316c4282d4246590c47c43faa1b3664337d01c815360edaca37594d716e"
+        "SKILL.md": "8eefecdce1d79252082662be7777438c4df86fb430c618bfac044785067d66e7",
+        "scripts/outlier-screen.mjs": "86daf32f1109a4ee7f35eeaaf63004868fba19b5f078fe1f4756b37c67f79ab8"
+      }
+    },
+    "citation-check": {
+      "origin": "original",
+      "inspiredBy": [
+        "pangenome-food"
+      ],
+      "license": "Apache-2.0",
+      "version": "1.2.0",
+      "reviewed": "2027-01-01",
+      "network": "none",
+      "dependencies": [],
+      "requiresSkills": [
+        "composition-checks"
+      ],
+      "runtime": "node>=18",
+      "files": {
+        "SKILL.md": "279460c93cd7b7bf3a184ce3f80991530afd1c2f6593c3b71f0dafe9a842fd84",
+        "scripts/check-citations.mjs": "124276f921fd8dcd78b1262f66647e07bb436ab5e2b3a83a77201d8ebc7166d9"
       }
     },
     "evidence-grading": {
@@ -262,6 +262,6 @@
   },
   "guides": {
     "agents/AGENTS.md": "58895f1fa2e842768bc3266f8ca132d70d689177ea955f9bb21d9322eeb7faed",
-    "skills/AGENTS.md": "c59d475ed2effa2b6e6b52f56a13d2430cc54549f9292d320572d72af8acf95d"
+    "skills/AGENTS.md": "bb8aeb3e660f713eec6d7cbf7ea4dd7a14cab4ff24723fd9b3e779f645836dd9"
   }
 }

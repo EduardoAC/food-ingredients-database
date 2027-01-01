@@ -902,3 +902,146 @@ test('citation-check CLI: --input and --findings are repeatable', () => {
 function loadRecordsFrom(records) {
   return withTempJson(records, (file) => loadRecords(file))
 }
+
+// --out containment (R10, W4, D8). Each script runs by absolute path with a fresh mkdtemp
+// folder as its working directory, so reports/ is inside it and the repo is never touched.
+function listTree(dir) {
+  const entries = []
+  const walk = (current) => {
+    for (const name of fs.readdirSync(current).sort()) {
+      const full = path.join(current, name)
+      entries.push(path.relative(dir, full))
+      const stat = fs.lstatSync(full)
+      if (stat.isDirectory() && !stat.isSymbolicLink()) walk(full)
+    }
+  }
+  walk(dir)
+  return entries
+}
+
+const OUT_REPORT = [
+  '```json',
+  JSON.stringify({
+    agent: 'food-chemist',
+    promptVersion: '0.1.1',
+    scope: 't:1',
+    capabilities: { fileAccess: true, codeExecution: true, webAccess: false },
+    summary: { errors: 0, warnings: 0, info: 0, verdict: 'pass' },
+    findings: []
+  }),
+  '```'
+].join('\n')
+
+const OUT_SCRIPTS = [
+  ['composition-checks', SCRIPTS.checks, (input) => [input, '--no-fail']],
+  ['outlier-screen', SCRIPTS.outliers, (input) => [input]],
+  [
+    'citation-check',
+    SCRIPTS.citations,
+    (_input, report) => [report, '--no-fail']
+  ]
+]
+
+function withOutSandbox(fn) {
+  const base = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'skills-out-'))
+  )
+  const cwd = path.join(base, 'work')
+  const outside = path.join(base, 'outside')
+  const inputs = path.join(base, 'inputs')
+  for (const dir of [cwd, outside, inputs]) fs.mkdirSync(dir)
+  const input = path.join(inputs, 'records.json')
+  fs.writeFileSync(
+    input,
+    JSON.stringify([food('t:1', 'Test fruit, raw', clean)])
+  )
+  const report = path.join(inputs, 'report.md')
+  fs.writeFileSync(report, OUT_REPORT)
+  const runIn = (script, args) =>
+    spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf-8' })
+  try {
+    return fn({ cwd, outside, input, report, runIn })
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true })
+  }
+}
+
+for (const [name, script, baseArgs] of OUT_SCRIPTS) {
+  test(`${name}: --out under reports/ writes and creates missing folders`, () => {
+    withOutSandbox(({ cwd, input, report, runIn }) => {
+      const result = runIn(script, [
+        ...baseArgs(input, report),
+        '--format',
+        'json',
+        '--out',
+        'reports/sub/x.json'
+      ])
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stdout, '')
+      const written = JSON.parse(
+        fs.readFileSync(path.join(cwd, 'reports/sub/x.json'), 'utf-8')
+      )
+      assert.ok(written.summary)
+    })
+  })
+
+  test(`${name}: --out outside reports/ is refused with exit 2 and creates nothing`, () => {
+    withOutSandbox(({ cwd, outside, input, report, runIn }) => {
+      const refused = (out) => {
+        const before = listTree(cwd)
+        const outsideBefore = listTree(outside)
+        const result = runIn(script, [...baseArgs(input, report), '--out', out])
+        assert.equal(result.status, 2, `${out}: ${result.stderr}`)
+        assert.match(
+          result.stderr,
+          /write only inside <working directory>\/reports\//
+        )
+        assert.equal(result.stdout, '')
+        assert.deepEqual(listTree(cwd), before, `${out} created something`)
+        assert.deepEqual(
+          listTree(outside),
+          outsideBefore,
+          `${out} wrote outside`
+        )
+      }
+      refused('scripts/x.mjs')
+      refused('reports/../scripts/x.mjs')
+      refused('reports')
+      refused(path.join(outside, 'x.json'))
+      refused('x.json')
+      // Symlink escapes, with reports/ already present.
+      fs.mkdirSync(path.join(cwd, 'reports'))
+      fs.symlinkSync(outside, path.join(cwd, 'reports/link'))
+      refused('reports/link/x.json')
+      refused('reports/link/new/x.json')
+      fs.symlinkSync(
+        path.join(outside, 'dangling.json'),
+        path.join(cwd, 'reports/dangling.json')
+      )
+      refused('reports/dangling.json')
+      fs.writeFileSync(path.join(outside, 'target.json'), 'keep')
+      fs.symlinkSync(
+        path.join(outside, 'target.json'),
+        path.join(cwd, 'reports/file-link.json')
+      )
+      refused('reports/file-link.json')
+      assert.equal(
+        fs.readFileSync(path.join(outside, 'target.json'), 'utf-8'),
+        'keep'
+      )
+    })
+  })
+
+  test(`${name}: a reports/ folder that is a link out of the working directory is refused`, () => {
+    withOutSandbox(({ cwd, outside, input, report, runIn }) => {
+      fs.symlinkSync(outside, path.join(cwd, 'reports'))
+      const result = runIn(script, [
+        ...baseArgs(input, report),
+        '--out',
+        'reports/x.json'
+      ])
+      assert.equal(result.status, 2, result.stderr)
+      assert.deepEqual(listTree(outside), [])
+    })
+  })
+}
