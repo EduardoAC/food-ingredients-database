@@ -1,5 +1,5 @@
 {
-  "$comment": "Claude Code settings for the provider-neutral agents in agents/ and skills in skills/. This is the only Claude-specific file you edit by hand; scripts/build-claude-code.mjs generates .claude/agents/ and .claude/skills/ from it. Models and efforts are starting hypotheses: confirm them with the benchmark (evaluation/AGENTS.md) before relying on them.",
+  "$comment": "Claude Code settings for the provider-neutral agents in agents/ and skills in skills/. This is the only Claude-specific file you edit by hand; scripts/build-claude-code.mjs generates .claude/agents/ and .claude/skills/ (including the /fidb-wf-* workflow commands) from it. Models and efforts are starting hypotheses: confirm them with the benchmark (evaluation/AGENTS.md) before relying on them.",
   "version": 1,
   "skillPrefix": "fidb-",
   "agents": {
@@ -69,5 +69,14 @@
     },
     "evidence-grading": {},
     "source-review": {}
+  },
+  "workflows": {
+    "data-change": {
+      "description": "Runs the data-change workflow on this branch's change to database/sources/: route, plan, start, scripts, the agents, every check and the gates. Stops before the sync, which is the maintainer's."
+    },
+    "data-fix": {
+      "description": "Runs the data-fix workflow: data-curator corrects the given records from the local FDC reference store, then scripts, agents, the value check and the gates. Stops before the sync, which is the maintainer's.",
+      "argumentHint": "<ing_id,ing_id,...>"
+    }
   }
 }

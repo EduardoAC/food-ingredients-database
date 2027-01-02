@@ -12,7 +12,9 @@ import {
   validateConfig,
   splitFrontmatter,
   referencedSkills,
-  GUARD_HOOK_COMMAND
+  GUARD_HOOK_COMMAND,
+  COMPLETION_HOOK_COMMAND,
+  WORKFLOW_ALLOWED_TOOLS
 } from '../../scripts/build-claude-code.mjs'
 
 const SKILL = `---
@@ -263,7 +265,7 @@ test('the write guard hook appears only for agents with Edit or Write, with the 
       /In an untrusted folder .* use the default permission mode/
     )
     const demo = outputs.get('.claude/agents/demo.md')
-    assert.doesNotMatch(demo, /hooks:|guard-writes|PreToolUse|trusted/)
+    assert.doesNotMatch(demo, /guard-writes|PreToolUse|trusted/)
   } finally {
     cleanup(root)
   }
@@ -282,5 +284,96 @@ test('the committed wrappers carry the guard hook for data-curator and no other 
     const edits = tools.includes('Edit') || tools.includes('Write')
     assert.equal(frontmatter.includes(`\n${GUARD_BLOCK}`), edits, name)
     assert.equal(edits, name === 'data-curator.md', name)
+  }
+})
+
+const STOP_BLOCK = [
+  '  Stop:',
+  '    - hooks:',
+  '        - type: command',
+  `          command: 'node "$CLAUDE_PROJECT_DIR/scripts/workflow.mjs" hook'`
+].join('\n')
+
+test('0.5 D11: every agent gets the record-mode completion hook as a frontmatter Stop hook', () => {
+  assert.equal(
+    COMPLETION_HOOK_COMMAND,
+    'node "$CLAUDE_PROJECT_DIR/scripts/workflow.mjs" hook'
+  )
+  const root = path.resolve(
+    path.dirname(new URL(import.meta.url).pathname),
+    '../..'
+  )
+  const dir = path.join(root, '.claude/agents')
+  const names = fs.readdirSync(dir)
+  assert.equal(names.length, 6)
+  for (const name of names) {
+    const frontmatter = fs
+      .readFileSync(path.join(dir, name), 'utf-8')
+      .split('\n---\n')[0]
+    const edits = name === 'data-curator.md'
+    const expected = edits
+      ? `\n${GUARD_BLOCK}\n${STOP_BLOCK}`
+      : `\nhooks:\n${STOP_BLOCK}`
+    assert.ok(frontmatter.endsWith(expected), name)
+    // Record mode never blocks: no `|| exit 2` on the completion hook, and one Stop hook.
+    assert.equal(frontmatter.split('workflow.mjs" hook').length, 2, name)
+    assert.doesNotMatch(frontmatter, /SubagentStop/, name)
+  }
+})
+
+test('AC 9: /fidb-wf-data-change and /fidb-wf-data-fix are generated, typed only, with exactly four allowed rules', () => {
+  assert.deepEqual(WORKFLOW_ALLOWED_TOOLS, [
+    'Bash(node scripts/workflow.mjs plan *)',
+    'Bash(node scripts/workflow.mjs status *)',
+    'Bash(node scripts/workflow.mjs check *)',
+    'Bash(node scripts/workflow.mjs gates *)'
+  ])
+  const root = path.resolve(
+    path.dirname(new URL(import.meta.url).pathname),
+    '../..'
+  )
+  const { outputs } = render(root)
+  for (const id of ['data-change', 'data-fix']) {
+    const file = `.claude/skills/fidb-wf-${id}/SKILL.md`
+    const text = outputs.get(file)
+    assert.ok(text, file)
+    assert.equal(fs.readFileSync(path.join(root, file), 'utf-8'), text)
+    const frontmatter = text.split('\n---\n')[0]
+    assert.match(frontmatter, new RegExp(`\nname: fidb-wf-${id}\n`))
+    assert.match(frontmatter, /\ndisable-model-invocation: true\n/)
+    const rules = [...frontmatter.matchAll(/^ {2}- "(.*)"$/gm)].map(
+      (match) => match[1]
+    )
+    assert.deepEqual(rules, WORKFLOW_ALLOWED_TOOLS, id)
+    assert.doesNotMatch(frontmatter, /start \*|run-scripts \*|confirm|finish/)
+    assert.match(text, new RegExp(`workflow.mjs start ${id} --base`))
+    assert.match(text, /gates <run id>/)
+  }
+  assert.match(
+    outputs.get('.claude/skills/fidb-wf-data-fix/SKILL.md'),
+    /--targets <ids>[\s\S]*subagent_type` `data-curator`/
+  )
+})
+
+test('a workflow entry must name a workflow in workflows.json, with a short description', () => {
+  const { root, put, config } = fixture()
+  try {
+    put(
+      'workflows/workflows.json',
+      JSON.stringify({ workflows: [{ id: 'demo-flow', steps: [] }] })
+    )
+    const bad = structuredClone(config)
+    bad.workflows = {
+      'no-such-flow': { description: 'A workflow that does not exist.' },
+      'demo-flow': { description: 'short', extra: true },
+      '../x': { description: 'An id that is not a plain name.' }
+    }
+    const problems = validateConfig(bad, root)
+    assert.ok(problems.some((p) => /no-such-flow: not defined/.test(p)))
+    assert.ok(problems.some((p) => /demo-flow: description/.test(p)))
+    assert.ok(problems.some((p) => /demo-flow: unknown field extra/.test(p)))
+    assert.ok(problems.some((p) => /"\.\.\/x": invalid id/.test(p)))
+  } finally {
+    cleanup(root)
   }
 })

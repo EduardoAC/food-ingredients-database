@@ -40,6 +40,11 @@
       ],
       "after": ["run-scripts"],
       "report": "reports/runs/{run}/food-chemist.md",
+      "workflow": {
+        "id": "data-change",
+        "runId": "{run}",
+        "step": "food-chemist"
+      },
       "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output; don't rerun the scripts. Return the report in the shared output contract as your final message.",
       "completion": "node scripts/workflow.mjs check {run} food-chemist reports/runs/{run}/food-chemist.md"
     },
@@ -59,6 +64,11 @@
       ],
       "after": ["run-scripts", "food-chemist"],
       "report": "reports/runs/{run}/nutrition-scientist.md",
+      "workflow": {
+        "id": "data-change",
+        "runId": "{run}",
+        "step": "nutrition-scientist"
+      },
       "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
       "completion": "node scripts/workflow.mjs check {run} nutrition-scientist reports/runs/{run}/nutrition-scientist.md"
     },
@@ -78,6 +88,11 @@
       ],
       "after": ["run-scripts", "food-chemist"],
       "report": "reports/runs/{run}/dietitian.md",
+      "workflow": {
+        "id": "data-change",
+        "runId": "{run}",
+        "step": "dietitian"
+      },
       "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
       "completion": "node scripts/workflow.mjs check {run} dietitian reports/runs/{run}/dietitian.md"
     },
@@ -97,6 +112,11 @@
       ],
       "after": ["run-scripts", "food-chemist"],
       "report": "reports/runs/{run}/formulation-scientist.md",
+      "workflow": {
+        "id": "data-change",
+        "runId": "{run}",
+        "step": "formulation-scientist"
+      },
       "brief": "Review the composite records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
       "completion": "node scripts/workflow.mjs check {run} formulation-scientist reports/runs/{run}/formulation-scientist.md"
     },

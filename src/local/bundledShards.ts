@@ -17,5 +17,5 @@ export const bundledIndex = {
       size: 47
     }
   ],
-  lastUpdated: '2027-01-01T00:43:41.281Z'
+  lastUpdated: '2027-01-02T08:27:07.477Z'
 } as const

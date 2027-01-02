@@ -70,9 +70,18 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
       35 %, with 10 and 20 kcal floors)
     - a missing name (warning)
 
-    Categories are not checked yet (they wait for the taxonomy). Five tracked ingredients get
+    Categories are not checked yet (they wait for the taxonomy). Five tracked ingredients got
     energy warnings, probably because they use available rather than by-difference
-    carbohydrate.
+    carbohydrate. Two of them, `ing_chickpeas` and `ing_hummus`, were corrected from USDA SR
+    Legacy (`fdc:173800`, `fdc:174289`) through the `data-fix` workflow in Jan 2027, which cut
+    the composition-checks energy warnings from 4 to 2. What remains:
+    - The tracked source has no per-record provenance: corrected records still carry the file's
+      `meta.source` ("Normalised from all_meals_from_chat.json") and their old `updatedAt`. The
+      fdc ids live in the commit message and the run reports only. Schema work comes next.
+    - No field says which carbohydrate convention a record uses.
+    - `ing_vegan_rashers` stores fibre (6.3 g) above carbohydrate (3.4 g), DC-034. No reference
+      record is the same food, so it waits for a reviewed product source (D15).
+    - `ing_hummus` is commercial hummus, but its name doesn't say so.
 
 ## Scale
 

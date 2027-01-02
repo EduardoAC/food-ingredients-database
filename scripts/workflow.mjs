@@ -5,17 +5,36 @@
  * maintainer steps. No model calls, no git, no network.
  *
  * Run from the repository root:
- *   node scripts/workflow.mjs plan <workflow> --flags <file>
- *   node scripts/workflow.mjs start <workflow> --base <sha> --flags <file>
+ *   node scripts/workflow.mjs plan <workflow> [--flags <file>]
+ *   node scripts/workflow.mjs start <workflow> --base <sha> (--flags <file> | --targets <id,id,...>)
  *   node scripts/workflow.mjs run-scripts <run>
  *   node scripts/workflow.mjs check <run> <step> <report>
  *   node scripts/workflow.mjs gates <run>
  *   node scripts/workflow.mjs status <run>
  *   node scripts/workflow.mjs confirm <run> <step> --by <name>
  *   node scripts/workflow.mjs finish <run>
+ *   node scripts/workflow.mjs reference-status [--format text|json]
+ *   node scripts/workflow.mjs hook   (the completion hook: SubagentStop payload on stdin)
  *
  * <run> is a run id, or a path whose real path is a folder directly under reports/runs/
  * holding run.json. Anything else exits 2 before anything is read or written (N6).
+ *
+ * The reference store (0.5 R11) is reference/fdc/, gitignored and synced by the maintainer. It
+ * is only read: reference-status reports it, start records its fingerprint in run.json, check
+ * passes its ids to citation-check (a verified fdc:<id> counts only if the store holds it) and
+ * fails, like gates, if the fingerprint changed since start.
+ *
+ * A manual workflow (data-fix, 0.5 R13) starts with --targets instead of --flags: its draft
+ * step (data-curator) writes the source file, `start` copies the file into
+ * reports/runs/<id>/base/, and its route step (run by run-scripts) computes the flags from the
+ * base copy against the draft. `check` on a draft step, or on any report with proposedValues,
+ * runs the value check (R12): each proposal against its reference record, the draft's diff
+ * against the proposals, and one reference record per food. The draft's after hash then
+ * becomes the input baseline.
+ *
+ * `hook` (0.5 R7, D11) is generated as a frontmatter Stop hook of the agents, which Claude
+ * Code runs as SubagentStop. In record mode it saves the agent's last message to its step's
+ * report path, runs the same check and always exits 0. It reads no transcript.
  *
  * It writes only reports/runs/ACTIVE and files inside reports/runs/<id>/ (run.json,
  * gates.json, and the script outputs through the skill scripts' --out). Every path it writes
@@ -30,8 +49,10 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { route } from './route-change.mjs'
 import {
   checkReport,
+  classifyIdentifier,
   extractReport,
   loadFindingIndex,
   loadInputIds
@@ -42,12 +63,19 @@ export const RUNS_DIR = 'reports/runs'
 export const RUN_ID = /^\d{8}T\d{6}Z-[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const STEP_KINDS = new Set([
   'script',
+  'route',
   'agent',
   'check',
   'gate',
   'maintainer'
 ])
 export const SCRIPT_OUTPUT_DIR = 'scripts'
+/** An input that stands for the reference store: fingerprinted, not hashed (0.5 R11, R13). */
+export const REFERENCE_INPUT = 'reference/fdc/'
+/** The only files an agent step may declare as its output: data-curator's source drafts. */
+export const CURATOR_OUTPUT = /^database\/sources\/[A-Za-z0-9._-]+\.json$/
+const TARGET_ID = /^(?:additional-ingredients:)?(ing_[a-z0-9_]+)$/
+const BASE_DIR = 'base'
 
 /** How a script step runs each skill: `node <args>`, writing JSON to `out`. */
 export const SCRIPT_SKILLS = {
@@ -260,21 +288,40 @@ export function scriptOutputs(step, runId) {
   )
 }
 
+/** The source files an agent step writes (data-curator's draft, 0.5 R13); [] for others. */
+export function curatorOutputs(step) {
+  return step?.kind === 'agent' &&
+    step.agent === 'data-curator' &&
+    CURATOR_OUTPUT.test(step.output ?? '')
+    ? [step.output]
+    : []
+}
+
+/** True when the workflow computes its flags in a route step instead of taking --flags. */
+export function hasRouteStep(workflow) {
+  return (workflow.steps ?? []).some((step) => step.kind === 'route')
+}
+
 /** The paths a step's output stands for when another step takes it as input. */
 function outputPaths(step, runId) {
   if (step.kind === 'script') return Object.values(scriptOutputs(step, runId))
+  if (step.kind === 'route') return []
+  if (curatorOutputs(step).length)
+    return [step.output, fill(step.report, runId)]
   return step.output ? [fill(step.output, runId)] : []
 }
 
 /**
  * Resolves every step for a flag set: run or skip (with the reason), inputs by path, the
- * commands it runs or the command that completes it.
+ * commands it runs or the command that completes it. With `flags` null (a workflow whose
+ * route step computes them), a step with a `when` stays pending until the route step runs.
  */
-export function resolvePlan(workflow, flags, runId = '{run}') {
+export function resolvePlan(workflow, flags, runId = '{run}', targets = null) {
   const byId = new Map()
   const steps = []
+  const deferred = flags === null
   for (const step of workflow.steps) {
-    const runs = step.when ? evaluateWhen(step.when, flags) : true
+    const runs = step.when && !deferred ? evaluateWhen(step.when, flags) : true
     const inputs = []
     for (const input of step.inputs ?? []) {
       if (isStepRef(workflow, input)) {
@@ -293,6 +340,9 @@ export function resolvePlan(workflow, flags, runId = '{run}') {
       kind: step.kind,
       status: runs ? 'pending' : 'skipped',
       ...(runs ? {} : { reason: `when "${step.when}" is false` }),
+      ...(deferred && step.when
+        ? { reason: `when "${step.when}" waits for the route step` }
+        : {}),
       ...(step.agent ? { agent: step.agent } : {}),
       ...(step.parallelGroup ? { parallelGroup: step.parallelGroup } : {}),
       skills: step.skills ?? [],
@@ -307,8 +357,17 @@ export function resolvePlan(workflow, flags, runId = '{run}') {
           ['node', ...SCRIPT_SKILLS[skill](input, out)].join(' ')
         )
       )
+    } else if (step.kind === 'route') {
+      resolved.completion = `node scripts/workflow.mjs run-scripts ${runId}`
+      resolved.brief = step.brief
     } else if (step.kind === 'agent') {
-      resolved.report = fill(step.output, runId)
+      const writes = curatorOutputs(step)
+      resolved.report = fill(writes.length ? step.report : step.output, runId)
+      if (writes.length) {
+        resolved.writes = writes
+        if (targets) resolved.targets = targets
+      }
+      resolved.workflow = { id: workflow.id, runId, step: step.id }
       resolved.brief = step.brief
       resolved.completion = `node scripts/workflow.mjs check ${runId} ${step.id} ${resolved.report}`
     } else if (step.kind === 'check') {
@@ -435,6 +494,190 @@ export function agentCardVersion(root, agent) {
   return match ? match[1] : null
 }
 
+// -------------------------------------------------------------------- reference store
+
+/** The local FDC reference store (0.5 D13, R11): synced by the maintainer, gitignored. */
+export const REFERENCE_DIR = 'reference/fdc'
+export const REFERENCE_PROVIDER = 'fdc'
+/** The core 8: tracked-source field, FDC nutrient number and the unit the source file uses. */
+export const CORE_NUTRIENTS = [
+  { field: 'caloriesPer100g', nutrient: '208', unit: 'kcal' },
+  { field: 'proteinPer100g', nutrient: '203', unit: 'g' },
+  { field: 'carbsPer100g', nutrient: '205', unit: 'g' },
+  { field: 'fatPer100g', nutrient: '204', unit: 'g' },
+  { field: 'fiberPer100g', nutrient: '291', unit: 'g' },
+  { field: 'sugarPer100g', nutrient: '269', unit: 'g' },
+  { field: 'saturatedFatPer100g', nutrient: '606', unit: 'g' },
+  { field: 'sodiumPer100g', nutrient: '307', unit: 'mg' }
+]
+const SHARD_NAME = /^\d{4}\.json$/
+
+/**
+ * Reads the reference store under `root`. Returns null when it is absent (no
+ * reference/fdc/index.json). A linked reference/ or reference/fdc, a shard name that isn't
+ * `NNNN.json` or an unreadable file is bad input: the store is never trusted half-read.
+ */
+export function loadReferenceStore(root) {
+  const realRoot = fs.realpathSync(root)
+  let current = realRoot
+  for (const part of REFERENCE_DIR.split('/')) {
+    current = path.join(current, part)
+    const stat = lstatOrNull(current)
+    if (!stat) return null
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
+      throw new WorkflowError(
+        `${REFERENCE_DIR} must be a real folder, not a link.`,
+        2
+      )
+    }
+  }
+  const dir = current
+  const indexFile = path.join(dir, 'index.json')
+  if (!lstatOrNull(indexFile)) return null
+  const readJson = (file) => {
+    try {
+      return JSON.parse(fs.readFileSync(file, 'utf-8'))
+    } catch (error) {
+      throw new WorkflowError(
+        `Cannot read ${path.relative(realRoot, file)}: ${error.message}`,
+        2
+      )
+    }
+  }
+  const index = readJson(indexFile)
+  if (!Array.isArray(index?.shards)) {
+    throw new WorkflowError(
+      `${REFERENCE_DIR}/index.json has no shards list.`,
+      2
+    )
+  }
+  const syncStateFile = path.join(dir, 'sync-state.json')
+  const syncState = lstatOrNull(syncStateFile) ? readJson(syncStateFile) : null
+  const records = new Map()
+  const shardHash = crypto.createHash('sha256')
+  for (const entry of index.shards) {
+    if (typeof entry?.shard !== 'string' || !SHARD_NAME.test(entry.shard)) {
+      throw new WorkflowError(
+        `${REFERENCE_DIR}/index.json lists a shard that isn't NNNN.json.`,
+        2
+      )
+    }
+    const shardFile = path.join(dir, 'shards', entry.shard)
+    const bytes = (() => {
+      try {
+        return fs.readFileSync(shardFile)
+      } catch (error) {
+        throw new WorkflowError(
+          `Cannot read ${REFERENCE_DIR}/shards/${entry.shard}: ${error.message}`,
+          2
+        )
+      }
+    })()
+    shardHash.update(`${entry.shard}\0`).update(bytes)
+    let foods
+    try {
+      foods = JSON.parse(bytes.toString('utf-8'))
+    } catch (error) {
+      throw new WorkflowError(
+        `Cannot read ${REFERENCE_DIR}/shards/${entry.shard}: ${error.message}`,
+        2
+      )
+    }
+    if (!Array.isArray(foods)) {
+      throw new WorkflowError(
+        `${REFERENCE_DIR}/shards/${entry.shard} is not a list of records.`,
+        2
+      )
+    }
+    for (const food of foods) {
+      if (typeof food?.id === 'string') records.set(food.id.toLowerCase(), food)
+    }
+  }
+  return {
+    dir: REFERENCE_DIR,
+    index,
+    syncState,
+    records,
+    fingerprint: {
+      dir: REFERENCE_DIR,
+      present: true,
+      indexSha256: sha256File(indexFile),
+      syncStateSha256: syncState === null ? null : sha256File(syncStateFile),
+      shardsSha256: shardHash.digest('hex'),
+      records: records.size,
+      syncedAt: syncState?.[REFERENCE_PROVIDER]?.lastSyncedAt ?? null
+    }
+  }
+}
+
+/** The fingerprint `start` records and `check` and `gates` compare (R11). */
+export function referenceFingerprint(root) {
+  const store = loadReferenceStore(root)
+  return store ? store.fingerprint : { dir: REFERENCE_DIR, present: false }
+}
+
+const FINGERPRINT_KEYS = [
+  'present',
+  'indexSha256',
+  'syncStateSha256',
+  'shardsSha256',
+  'records'
+]
+
+/** What differs between the recorded fingerprint and the store now; [] when unchanged. */
+export function referenceChanges(recorded, current) {
+  if (!recorded || typeof recorded !== 'object')
+    return ['no fingerprint recorded']
+  return FINGERPRINT_KEYS.filter((key) => recorded[key] !== current[key])
+}
+
+/** The amount of `nutrient` in a store record: a number, null (listed, unknown) or undefined. */
+export function storeAmount(record, nutrient) {
+  const entry = (record?.foodNutrients ?? []).find(
+    (item) => String(item?.number) === String(nutrient)
+  )
+  if (!entry) return undefined
+  return typeof entry.amount === 'number' ? entry.amount : null
+}
+
+/** reference-status (R11): count, sync date and the core-8 values missing per data type. */
+export function referenceStatus(root) {
+  const store = loadReferenceStore(root)
+  if (!store) {
+    throw new WorkflowError(
+      `There is no reference store at ${REFERENCE_DIR}/. The maintainer syncs it: npm run sync:foods -- --provider fdc --dataTypes "SR Legacy,Foundation" --dataDir ${REFERENCE_DIR}`,
+      1
+    )
+  }
+  const byType = {}
+  for (const record of store.records.values()) {
+    const type =
+      typeof record.dataType === 'string' ? record.dataType : '(none)'
+    const entry = (byType[type] ??= {
+      records: 0,
+      missing: Object.fromEntries(
+        CORE_NUTRIENTS.map(({ nutrient }) => [nutrient, 0])
+      )
+    })
+    entry.records += 1
+    for (const { nutrient } of CORE_NUTRIENTS) {
+      if (typeof storeAmount(record, nutrient) !== 'number')
+        entry.missing[nutrient] += 1
+    }
+  }
+  return {
+    ...store.fingerprint,
+    core: CORE_NUTRIENTS.map(({ field, nutrient, unit }) => ({
+      field,
+      nutrient,
+      unit
+    })),
+    dataTypes: Object.fromEntries(
+      Object.entries(byType).sort(([a], [b]) => a.localeCompare(b))
+    )
+  }
+}
+
 function utcStamp(date = new Date()) {
   return date
     .toISOString()
@@ -444,19 +687,91 @@ function utcStamp(date = new Date()) {
 
 // ------------------------------------------------------------------------- commands
 
-export function plan(root, workflowId, flagsFile) {
-  const workflow = findWorkflow(root, workflowId)
-  return resolvePlan(workflow, readFlags(flagsFile, workflow))
+/** Flags from --flags, or null for a workflow whose route step computes them. */
+function flagsFor(workflow, flagsFile, { preview = false } = {}) {
+  if (hasRouteStep(workflow)) {
+    if (flagsFile && !preview) {
+      throw new WorkflowError(
+        `${workflow.id} computes its flags in its route step; don't pass --flags.`
+      )
+    }
+    return flagsFile ? readFlags(flagsFile, workflow) : null
+  }
+  if (!flagsFile) throw new WorkflowError(`${workflow.id} needs --flags.`)
+  return readFlags(flagsFile, workflow)
 }
 
-export function start(root, workflowId, base, flagsFile, now = new Date()) {
+export function plan(root, workflowId, flagsFile) {
+  const workflow = findWorkflow(root, workflowId)
+  return resolvePlan(workflow, flagsFor(workflow, flagsFile, { preview: true }))
+}
+
+/** --targets for a manual workflow: full ids of records that exist in its draft files. */
+export function parseTargets(root, workflow, value) {
+  const manual = workflow.trigger?.manual === true
+  if (!manual) {
+    if (value !== undefined) {
+      throw new WorkflowError(`${workflow.id} takes no --targets.`)
+    }
+    return null
+  }
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new WorkflowError(`${workflow.id} needs --targets <id,id,...>.`)
+  }
+  const files = workflow.steps.flatMap(curatorOutputs)
+  const known = new Set()
+  for (const file of files) {
+    const provider = path.basename(file, '.json')
+    const doc = JSON.parse(fs.readFileSync(path.join(root, file), 'utf-8'))
+    for (const ingredient of doc?.ingredients ?? []) {
+      known.add(`${provider}:${ingredient.id}`)
+    }
+  }
+  const targets = []
+  for (const raw of value.split(',')) {
+    const match = TARGET_ID.exec(raw.trim())
+    if (!match) {
+      throw new WorkflowError(
+        `--targets: ${JSON.stringify(raw.trim())} is not a record id (ing_<name>).`
+      )
+    }
+    const id = `additional-ingredients:${match[1]}`
+    if (!known.has(id)) {
+      throw new WorkflowError(`--targets: ${id} is not in ${files.join(', ')}.`)
+    }
+    if (!targets.includes(id)) targets.push(id)
+  }
+  if (targets.length > 20) {
+    throw new WorkflowError('--targets: 20 records at most per run.')
+  }
+  return targets
+}
+
+export function start(
+  root,
+  workflowId,
+  base,
+  { flagsFile, targets: targetsArg } = {},
+  now = new Date()
+) {
   if (!/^[0-9a-f]{7,40}$/.test(base ?? '')) {
     throw new WorkflowError(
       '--base must be a commit sha (7 to 40 hex characters).'
     )
   }
   const workflow = findWorkflow(root, workflowId)
-  const flags = readFlags(flagsFile, workflow)
+  const targets = parseTargets(root, workflow, targetsArg)
+  const flags = flagsFor(workflow, flagsFile)
+  const reference = referenceFingerprint(root)
+  const needsReference = workflow.steps.some((step) =>
+    (step.inputs ?? []).includes(REFERENCE_INPUT)
+  )
+  if (needsReference && !reference.present) {
+    throw new WorkflowError(
+      `${workflow.id} needs the reference store at ${REFERENCE_DIR}/; check it with node scripts/workflow.mjs reference-status.`,
+      1
+    )
+  }
   const runs = runsDir(root, { create: true })
   const active = path.join(runs, 'ACTIVE')
   if (lstatOrNull(active)) {
@@ -474,11 +789,11 @@ export function start(root, workflowId, base, flagsFile, now = new Date()) {
       1
     )
   }
-  const resolved = resolvePlan(workflow, flags, runId)
+  const resolved = resolvePlan(workflow, flags, runId, targets)
   const inputs = {}
   for (const step of workflow.steps) {
     for (const input of step.inputs ?? []) {
-      if (isStepRef(workflow, input)) continue
+      if (isStepRef(workflow, input) || input === REFERENCE_INPUT) continue
       const full = path.join(root, input)
       if (!fs.existsSync(full)) {
         throw new WorkflowError(`Input ${input} does not exist.`)
@@ -491,14 +806,81 @@ export function start(root, workflowId, base, flagsFile, now = new Date()) {
     workflow: { id: workflow.id, version: workflow.version },
     base,
     flags,
+    ...(targets ? { targets } : {}),
     startedAt: now.toISOString(),
     inputs,
+    inputsAtStart: { ...inputs },
+    reference,
     steps: resolved.steps
   }
   fs.mkdirSync(dir)
+  // The draft's before version, for route and the diff check (R12); the runner calls no git.
+  const drafted = [...new Set(workflow.steps.flatMap(curatorOutputs))]
+  if (drafted.length) {
+    run.baseCopy = {}
+    for (const file of drafted) {
+      const copy = path.join(dir, BASE_DIR, file)
+      fs.mkdirSync(path.dirname(copy), { recursive: true })
+      fs.copyFileSync(path.join(root, file), copy)
+      run.baseCopy[file] = {
+        path: path.relative(fs.realpathSync(root), copy),
+        sha256: sha256File(copy)
+      }
+    }
+  }
   writeRun({ runFile: path.join(dir, 'run.json') }, run)
   fs.writeFileSync(active, `${runId}\n`)
   return run
+}
+
+/** The base copy a route step and the diff check compare against; null if it was altered. */
+function baseCopyPath(root, run, file) {
+  const entry = run.baseCopy?.[file]
+  if (!entry) return null
+  const full = path.join(root, entry.path)
+  if (!fs.existsSync(full) || sha256File(full) !== entry.sha256) return null
+  return full
+}
+
+/** Runs a route step (0.5 R13): flags from the base copies against the current files. */
+function runRoute(root, location, run, workflow, step) {
+  const files = Object.keys(run.baseCopy ?? {})
+  const changes = []
+  for (const file of files) {
+    if (!baseCopyPath(root, run, file)) {
+      step.status = 'failed'
+      step.reason = `the base copy of ${file} changed since start`
+      return
+    }
+    if (sha256File(path.join(root, file)) !== run.baseCopy[file].sha256) {
+      changes.push(`M\t${file}`)
+    }
+  }
+  const result = route({
+    changesText: changes.join('\n'),
+    beforeDir: path.join(location.dir, BASE_DIR),
+    afterDir: root,
+    workflows: []
+  })
+  const flags = Object.fromEntries(
+    (workflow.flags ?? []).map((name) => [name, result.flags[name] === true])
+  )
+  run.flags = flags
+  step.status = 'done'
+  step.flags = flags
+  step.changedFiles = changes.map((line) => line.split('\t')[1])
+  delete step.reason
+  // Later `when` expressions are decided from these flags, not from start.
+  const resolved = resolvePlan(workflow, flags, run.runId, run.targets ?? null)
+  for (const item of run.steps) {
+    if (item.status !== 'pending') continue
+    const fresh = resolved.steps.find((other) => other.id === item.id)
+    if (!fresh) continue
+    item.status = fresh.status
+    item.inputs = fresh.inputs
+    if (fresh.reason) item.reason = fresh.reason
+    else delete item.reason
+  }
 }
 
 export function runScripts(root, runArg) {
@@ -508,11 +890,28 @@ export function runScripts(root, runArg) {
   const changed = changedInputs(root, run)
   const results = []
   for (const step of run.steps) {
-    if (step.kind !== 'script' || step.status === 'skipped') continue
+    if (step.kind !== 'script' && step.kind !== 'route') continue
+    if (step.status === 'skipped') continue
+    if (step.kind === 'route' && step.status === 'done') continue
+    const waiting = (step.after ?? []).filter((upstream) => {
+      const other = run.steps.find((item) => item.id === upstream)
+      return other && other.status !== 'done' && other.status !== 'skipped'
+    })
+    if (waiting.length) {
+      step.reason = `waits for ${waiting.join(', ')}`
+      results.push(step)
+      break
+    }
     if (changed.length) {
       step.status = 'failed'
       step.reason = 'inputs changed since start: rerun'
       results.push(step)
+      continue
+    }
+    if (step.kind === 'route') {
+      runRoute(root, location, run, workflow, step)
+      results.push(step)
+      if (step.status !== 'done') break
       continue
     }
     const definition = workflow.steps.find((item) => item.id === step.id)
@@ -554,10 +953,639 @@ function scriptStepOutputs(run) {
     .flatMap((step) => Object.keys(step.outputHashes ?? {}))
 }
 
+// ----------------------------------------------------------------- value check (R12)
+
+/** Allowed derivations (0.5 R4): the store unit, the proposal unit and the arithmetic. */
+export const CONVERSIONS = {
+  kj_to_kcal: { from: 'kj', to: 'kcal', apply: (amount) => amount / 4.184 },
+  salt_to_sodium: {
+    from: 'g',
+    to: 'mg',
+    apply: (amount) => (amount / 2.5) * 1000
+  },
+  mg_to_ug: { from: 'mg', to: 'ug', apply: (amount) => amount * 1000 },
+  ug_to_mg: { from: 'ug', to: 'mg', apply: (amount) => amount / 1000 }
+}
+const UNITS = new Set(['g', 'mg', 'ug', 'kcal', 'kj'])
+const ENERGY_KJ = '268'
+const CORE_BY_FIELD = new Map(CORE_NUTRIENTS.map((item) => [item.field, item]))
+
+/** FDC and report units to one spelling: g, mg, ug, kcal, kj; null when unknown. */
+export function normaliseUnit(unit) {
+  const value = String(unit ?? '')
+    .trim()
+    .toLowerCase()
+    .replace('µ', 'u')
+    .replace('μ', 'u')
+  return UNITS.has(value) ? value : null
+}
+
+const isNumber = (value) => typeof value === 'number' && Number.isFinite(value)
+
+/** One record's fields, with plain nested objects (vitamins, minerals) one level down. */
+function flatFields(ingredient) {
+  const fields = new Map()
+  for (const [key, value] of Object.entries(ingredient ?? {})) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      for (const [inner, innerValue] of Object.entries(value)) {
+        fields.set(`${key}.${inner}`, innerValue)
+      }
+    } else fields.set(key, value)
+  }
+  return fields
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+/**
+ * Compares two versions of a tracked source document. Numeric changes are fields whose new
+ * value is a number; every other difference (names, tags, a number removed or set to null, a
+ * record added or removed) is a non-numeric change. `meta` is true when the file's meta moved.
+ */
+export function diffSource(beforeDoc, afterDoc, provider) {
+  const index = (doc) =>
+    new Map((doc?.ingredients ?? []).map((item) => [String(item.id), item]))
+  const before = index(beforeDoc)
+  const after = index(afterDoc)
+  const numeric = []
+  const other = []
+  const ids = [...new Set([...before.keys(), ...after.keys()])].sort()
+  for (const id of ids) {
+    const target = `${provider}:${id}`
+    const b = before.get(id)
+    const a = after.get(id)
+    if (!b || !a)
+      other.push({ target, field: 'record', before: !!b, after: !!a })
+    const bf = flatFields(b)
+    const af = flatFields(a)
+    for (const field of [...new Set([...bf.keys(), ...af.keys()])].sort()) {
+      if (field === 'id') continue
+      const was = bf.get(field)
+      const now = af.get(field)
+      if (same(was, now)) continue
+      if (isNumber(now))
+        numeric.push({ target, field, before: was ?? null, after: now })
+      else
+        other.push({ target, field, before: was ?? null, after: now ?? null })
+    }
+  }
+  return {
+    numeric,
+    other,
+    meta: !same(beforeDoc?.meta ?? null, afterDoc?.meta ?? null)
+  }
+}
+
+/** The decimals the source text writes for one field of one record (the R12 tolerance). */
+export function writtenDecimals(text, externalId, field) {
+  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const start = new RegExp(`"id"\\s*:\\s*"${escape(externalId)}"`).exec(text)
+  if (!start) return null
+  const rest = text.slice(start.index + start[0].length)
+  const next = /"id"\s*:\s*"/.exec(rest)
+  const block = next ? rest.slice(0, next.index) : rest
+  const leaf = field.split('.').pop()
+  const match = new RegExp(
+    `"${escape(leaf)}"\\s*:\\s*-?\\d+(?:\\.(\\d+))?(?:[eE][-+]?\\d+)?`
+  ).exec(block)
+  if (!match) return null
+  return match[1]?.length ?? 0
+}
+
+const decimalsOf = (value) => {
+  const text = String(value)
+  return text.includes('.') && !/e/i.test(text) ? text.split('.')[1].length : 0
+}
+
+/** Field names a finding may use to name a change to `field`. */
+function namesFor(field) {
+  // `record` names only a whole record added or removed, never one field of it.
+  const names = new Set([field, field.split('.').pop()])
+  const core = CORE_BY_FIELD.get(field)
+  if (core) names.add(core.nutrient)
+  if (field === 'category' || field === 'allergens') names.add('tags')
+  return names
+}
+
+/**
+ * R12 for one report: each proposal against its store record, then (for a step that drafts a
+ * source file) the diff against the proposals, then one reference record per food.
+ * Returns { applied, passed, failures, warnings, proposals, sources }.
+ */
+export function valueCheck({
+  report,
+  store,
+  drafts = [],
+  targets = null,
+  citationFindings = []
+}) {
+  const proposals = Array.isArray(report?.proposedValues)
+    ? report.proposedValues
+    : report?.proposedValues === undefined
+      ? []
+      : null
+  const result = {
+    applied: drafts.length > 0 || Boolean(proposals?.length),
+    passed: true,
+    failures: [],
+    warnings: [],
+    proposals: proposals?.length ?? 0,
+    sources: []
+  }
+  if (!result.applied && proposals !== null) return result
+  const fail = (message) => result.failures.push(message)
+  if (proposals === null) {
+    fail('proposedValues must be an array')
+    result.passed = false
+    return result
+  }
+  const findings = Array.isArray(report?.findings) ? report.findings : []
+  const verifiedIds = new Set()
+  for (const finding of findings) {
+    for (const source of Array.isArray(finding?.sources)
+      ? finding.sources
+      : []) {
+      if (
+        source?.verification === 'verified' &&
+        typeof source.id === 'string'
+      ) {
+        verifiedIds.add(source.id.trim().toLowerCase())
+      }
+    }
+  }
+  const texts = new Map(
+    drafts.map((draft) => [draft.provider, draft.afterText])
+  )
+  const valid = []
+
+  proposals.forEach((proposal, index) => {
+    const at = `proposedValues[${index}]`
+    const label = `${at} (${proposal?.target ?? '?'} ${proposal?.field ?? '?'})`
+    if (
+      !proposal ||
+      typeof proposal !== 'object' ||
+      typeof proposal.target !== 'string' ||
+      typeof proposal.field !== 'string' ||
+      !isNumber(proposal.value) ||
+      typeof proposal.source !== 'string'
+    ) {
+      fail(`${at}: needs target, field, a numeric value and source`)
+      return
+    }
+    const nutrient = String(proposal.nutrient ?? '')
+    const unit = normaliseUnit(proposal.unit)
+    if (!/^\d+$/.test(nutrient)) {
+      fail(`${label}: nutrient must be an FDC nutrient number`)
+      return
+    }
+    if (!unit) {
+      fail(
+        `${label}: unit ${JSON.stringify(proposal.unit)} is not g, mg, µg, kcal or kJ`
+      )
+      return
+    }
+    // Derivation: copied, or converted by one named rule (0.5 R4).
+    let conversion = null
+    if (proposal.derivation === 'copied') {
+      if (proposal.conversion !== undefined) {
+        fail(`${label}: a copied value names no conversion`)
+        return
+      }
+    } else if (proposal.derivation === 'converted') {
+      conversion = CONVERSIONS[proposal.conversion]
+      if (!conversion) {
+        fail(
+          `${label}: derivation "converted" needs conversion ${Object.keys(CONVERSIONS).join(', ')}; got ${JSON.stringify(proposal.conversion ?? null)}`
+        )
+        return
+      }
+    } else {
+      fail(
+        `${label}: derivation ${JSON.stringify(proposal.derivation ?? null)} is not allowed (only copied or converted)`
+      )
+      return
+    }
+    // Source: a fdc:<id> in the store, verified in a finding, never the record itself.
+    const source = proposal.source.trim().toLowerCase()
+    if (source === proposal.target.trim().toLowerCase()) {
+      fail(
+        `${label}: self-sourced: the record being corrected is its own source`
+      )
+      return
+    }
+    if (!/^fdc:\d+$/.test(source)) {
+      fail(
+        `${label}: source ${proposal.source} is not a fdc:<id> in the reference store`
+      )
+      return
+    }
+    if (!result.sources.includes(source)) result.sources.push(source)
+    if (!verifiedIds.has(source)) {
+      fail(
+        `${label}: ${source} is not cited as a verified source in any finding`
+      )
+    }
+    const record = store?.records.get(source)
+    if (!record) {
+      fail(`${label}: ${source} is not in the reference store`)
+      return
+    }
+    // The field is the nutrient it claims to be.
+    const core = CORE_BY_FIELD.get(proposal.field)
+    if (core) {
+      const expectedNutrient =
+        proposal.conversion === 'kj_to_kcal' ? ENERGY_KJ : core.nutrient
+      if (nutrient !== expectedNutrient || unit !== core.unit) {
+        fail(
+          `${label}: ${proposal.field} is nutrient ${expectedNutrient} in ${core.unit}, not ${nutrient} in ${unit}`
+        )
+        return
+      }
+    }
+    // Value agreement: store amount, derived, within half a unit of the last written digit.
+    const entry = (record.foodNutrients ?? []).find(
+      (item) => String(item?.number) === nutrient
+    )
+    if (!entry || !isNumber(entry.amount)) {
+      fail(`${label}: ${source} has no value for nutrient ${nutrient}`)
+      return
+    }
+    const storeUnit = normaliseUnit(entry.unitName)
+    const fromUnit = conversion ? conversion.from : unit
+    const toUnit = conversion ? conversion.to : unit
+    if (storeUnit !== fromUnit || unit !== toUnit) {
+      fail(
+        `${label}: ${source} gives nutrient ${nutrient} in ${entry.unitName}; ${proposal.derivation} gives ${unit}`
+      )
+      return
+    }
+    const expected = conversion ? conversion.apply(entry.amount) : entry.amount
+    const provider = proposal.target.split(':')[0]
+    const externalId = proposal.target.split(':').slice(1).join(':')
+    const written = texts.has(provider)
+      ? writtenDecimals(texts.get(provider), externalId, proposal.field)
+      : null
+    const decimals = written ?? decimalsOf(proposal.value)
+    const tolerance = 0.5 * 10 ** -decimals
+    if (Math.abs(proposal.value - expected) > tolerance + 1e-9) {
+      fail(
+        `${label}: value ${proposal.value} disagrees with ${source} (${Number(expected.toFixed(6))} ${unit}; tolerance ±${tolerance})`
+      )
+      return
+    }
+    valid.push({ ...proposal, source, nutrient, unit })
+  })
+
+  // The checker's own self-sourcing warning fails a step that proposes values.
+  for (const finding of citationFindings) {
+    if (finding.category === 'self_sourced_value' && proposals.length) {
+      fail(`${finding.id}: value derived from the record itself`)
+    }
+  }
+
+  // Diff coverage: only for a step that drafts a source file.
+  for (const draft of drafts) {
+    const diff = diffSource(draft.beforeDoc, draft.afterDoc, draft.provider)
+    if (diff.meta)
+      fail(`${draft.file}: meta changed; a fix changes records only`)
+    const key = (item) => `${item.target}\u0000${item.field}`
+    const byKey = new Map()
+    for (const proposal of proposals) {
+      if (typeof proposal?.target !== 'string') continue
+      if (!proposal.target.startsWith(`${draft.provider}:`)) continue
+      const list = byKey.get(key(proposal)) ?? []
+      list.push(proposal)
+      byKey.set(key(proposal), list)
+    }
+    const changedTargets = new Set([
+      ...diff.numeric.map((item) => item.target),
+      ...diff.other.map((item) => item.target)
+    ])
+    if (targets) {
+      for (const target of changedTargets) {
+        if (!targets.includes(target))
+          fail(`${target} changed but is not a target of this run`)
+      }
+    }
+    for (const change of diff.numeric) {
+      const matches = (byKey.get(key(change)) ?? []).filter(
+        (proposal) => proposal.value === change.after
+      )
+      if (matches.length === 0) {
+        fail(
+          `${change.target} ${change.field}: changed ${change.before} → ${change.after} with no proposal`
+        )
+      } else if ((byKey.get(key(change)) ?? []).length > 1) {
+        fail(`${change.target} ${change.field}: more than one proposal`)
+      }
+    }
+    for (const [, list] of byKey) {
+      for (const proposal of list) {
+        const inDiff = diff.numeric.some(
+          (change) =>
+            change.target === proposal.target &&
+            change.field === proposal.field &&
+            change.after === proposal.value
+        )
+        if (!inDiff) {
+          fail(
+            `${proposal.target} ${proposal.field}: proposal ${proposal.value} is not in the diff`
+          )
+        }
+      }
+    }
+    for (const change of diff.other) {
+      const names = namesFor(change.field)
+      const named = findings.some(
+        (finding) =>
+          finding?.target === change.target &&
+          names.has(String(finding?.field ?? ''))
+      )
+      if (!named) {
+        fail(
+          `${change.target} ${change.field}: changed with no finding that names it`
+        )
+      }
+    }
+
+    // One reference record per food (FC-007, FC-010): other parts need a finding each.
+    const afterById = new Map(
+      (draft.afterDoc?.ingredients ?? []).map((item) => [
+        `${draft.provider}:${item.id}`,
+        item
+      ])
+    )
+    const proposedTargets = [
+      ...new Set(
+        valid
+          .filter((proposal) =>
+            proposal.target.startsWith(`${draft.provider}:`)
+          )
+          .map((proposal) => proposal.target)
+      )
+    ]
+    for (const target of proposedTargets) {
+      const mine = valid.filter(
+        (proposal) =>
+          proposal.target === target && CORE_BY_FIELD.has(proposal.field)
+      )
+      const counts = new Map()
+      for (const proposal of mine) {
+        counts.set(proposal.source, (counts.get(proposal.source) ?? 0) + 1)
+      }
+      const main = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+      const mainRecord = main ? store?.records.get(main) : null
+      const externalId = target.split(':').slice(1).join(':')
+      const origin = new Map()
+      for (const { field, nutrient } of CORE_NUTRIENTS) {
+        const proposal = mine.find((item) => item.field === field)
+        if (proposal) {
+          origin.set(field, proposal.source)
+          continue
+        }
+        // An unproposed core value belongs to the main record if that record agrees with it.
+        const current = afterById.get(target)?.[field]
+        const amount = storeAmount(mainRecord, nutrient)
+        const decimals =
+          writtenDecimals(draft.afterText, externalId, field) ?? 1
+        const agrees =
+          isNumber(current) &&
+          isNumber(amount) &&
+          Math.abs(current - amount) <= 0.5 * 10 ** -decimals + 1e-9
+        origin.set(field, agrees ? main : 'unchanged')
+      }
+      for (const [field, from] of origin) {
+        if (from === main) continue
+        const names = namesFor(field)
+        const explained = findings.some(
+          (finding) =>
+            finding?.target === target &&
+            names.has(String(finding?.field ?? ''))
+        )
+        if (!explained) {
+          result.warnings.push(
+            `${target} ${field}: ${from === 'unchanged' ? 'keeps its old value' : `comes from ${from}`} while the record's other values come from ${main}, and no finding explains it`
+          )
+        }
+      }
+    }
+  }
+  result.passed = result.failures.length === 0
+  return result
+}
+
+/** Every fdc:<id> a report cites in its findings' sources, and whether the store holds it. */
+export function citedFdcIds(report, storeIds) {
+  const ids = new Set()
+  for (const finding of Array.isArray(report?.findings)
+    ? report.findings
+    : []) {
+    for (const source of Array.isArray(finding?.sources)
+      ? finding.sources
+      : []) {
+      if (classifyIdentifier(source?.id) === 'fdc')
+        ids.add(String(source.id).trim().toLowerCase())
+    }
+  }
+  return [...ids]
+    .sort()
+    .map((id) => ({ id, inStore: Boolean(storeIds?.has(id)) }))
+}
+
+/** True when an agent card's version is 0.2.0 or later: it writes report contract v2. */
+export function writesContractV2(version) {
+  const [major, minor] = String(version ?? '')
+    .split('.')
+    .map(Number)
+  return major > 0 || minor >= 2
+}
+
+/** Contract v2 (R4, R5): workflow, inputs and skillRuns against the step. */
+function contractProblems(report, run, step) {
+  const problems = []
+  const expected = { id: run.workflow.id, runId: run.runId, step: step.id }
+  const given = report.workflow
+  if (!given || typeof given !== 'object') {
+    problems.push('the report has no workflow { id, runId, step }')
+  } else if (
+    given.id !== expected.id ||
+    given.runId !== expected.runId ||
+    given.step !== expected.step
+  ) {
+    problems.push(
+      `workflow is ${JSON.stringify({ id: given.id, runId: given.runId, step: given.step })}, expected ${JSON.stringify(expected)}`
+    )
+  }
+  const list = (name) =>
+    Array.isArray(report[name]) &&
+    report[name].every((item) => typeof item === 'string')
+      ? report[name].map((item) => item.trim())
+      : null
+  const inputs = list('inputs')
+  if (!inputs) problems.push('inputs must be an array of paths')
+  else {
+    const missing = step.inputs.filter((input) => !inputs.includes(input))
+    if (missing.length) problems.push(`inputs leaves out ${missing.join(', ')}`)
+  }
+  const skillRuns = list('skillRuns')
+  if (!skillRuns) problems.push('skillRuns must be an array of skill ids')
+  else {
+    const missing = (step.skills ?? []).filter(
+      (skill) => !skillRuns.includes(skill)
+    )
+    if (missing.length)
+      problems.push(`skillRuns leaves out ${missing.join(', ')}`)
+  }
+  return problems
+}
+
+/**
+ * R5 and R12 for one report text, without recording anything: the same code serves `check`
+ * and the completion hook. Returns { problems, citation, fdcCited, valueCheck, report }.
+ */
+export function evaluateReport(root, run, step, definition, text) {
+  const problems = []
+  const drafts = curatorOutputs(definition)
+  for (const upstream of step.after ?? []) {
+    const other = run.steps.find((item) => item.id === upstream)
+    if (other && other.status !== 'done' && other.status !== 'skipped') {
+      problems.push(`upstream step ${upstream} is ${other.status}`)
+    }
+  }
+  const changed = changedInputs(root, run).filter(
+    ([file]) => !drafts.includes(file)
+  )
+  if (changed.length) {
+    problems.push(
+      `inputs changed since start: rerun (${changed.map(([file]) => file).join(', ')})`
+    )
+  }
+  for (const scriptStep of run.steps.filter((item) => item.kind === 'script')) {
+    if (changedOutputs(root, scriptStep).length) {
+      problems.push(
+        `script outputs of ${scriptStep.id} changed since run-scripts`
+      )
+    }
+  }
+  const store = loadReferenceStore(root)
+  const referenceChanged = referenceChanges(
+    run.reference,
+    store ? store.fingerprint : { dir: REFERENCE_DIR, present: false }
+  )
+  if (referenceChanged.length) {
+    problems.push(
+      `reference store changed since start: rerun (${referenceChanged.join(', ')})`
+    )
+  }
+
+  let report = null
+  let fdcCited = []
+  let valueResult = null
+  let citation = { errors: 0, warnings: 0, findings: [] }
+  try {
+    report = extractReport(text)
+  } catch (error) {
+    problems.push(`no report in the shared output contract (${error.message})`)
+  }
+  if (report) {
+    if (report.agent !== step.agent) {
+      problems.push(
+        `agent is ${JSON.stringify(report.agent)}, expected ${step.agent}`
+      )
+    }
+    const version = agentCardVersion(root, step.agent)
+    if (!version)
+      problems.push(`cannot read the agent card version of ${step.agent}`)
+    else if (report.promptVersion !== version) {
+      problems.push(
+        `promptVersion is ${JSON.stringify(report.promptVersion)}, the agent card says ${version}`
+      )
+    }
+    if (version && writesContractV2(version)) {
+      problems.push(...contractProblems(report, run, step))
+    }
+    const repoInputs = step.inputs.filter((input) => input in run.inputs)
+    const findingFiles = scriptStepOutputs(run).map((file) =>
+      path.join(root, file)
+    )
+    const storeIds = store ? new Set(store.records.keys()) : null
+    fdcCited = citedFdcIds(report, storeIds)
+    const findings = checkReport(report, step.id, {
+      inputIds: loadInputIds(repoInputs.map((file) => path.join(root, file))),
+      findingIndex: findingFiles.length ? loadFindingIndex(findingFiles) : null,
+      // A verified fdc:<id> counts as local only if the reference store holds it (R11).
+      storeIds,
+      repoRoot: root
+    })
+    citation = {
+      errors: findings.filter((finding) => finding.severity === 'error').length,
+      warnings: findings.filter((finding) => finding.severity === 'warning')
+        .length,
+      findings: findings.map((finding) => ({
+        id: finding.id,
+        severity: finding.severity,
+        category: finding.category,
+        target: finding.target,
+        field: finding.field,
+        evidence: finding.evidence
+      }))
+    }
+    if (citation.errors) {
+      problems.push(`citation check: ${citation.errors} error(s)`)
+    }
+    // A draft step runs before the scripts; every other agent step needs their outputs.
+    if (!findingFiles.length && !drafts.length)
+      problems.push('run-scripts has recorded no outputs')
+
+    // R12: proposals against the store, and a draft's diff against the proposals.
+    const draftInputs = []
+    for (const file of drafts) {
+      const basePath = baseCopyPath(root, run, file)
+      if (!basePath) {
+        problems.push(
+          `the base copy of ${file} is missing or changed since start`
+        )
+        continue
+      }
+      const afterText = fs.readFileSync(path.join(root, file), 'utf-8')
+      let afterDoc
+      try {
+        afterDoc = JSON.parse(afterText)
+      } catch (error) {
+        problems.push(
+          `${file} is not valid JSON after the draft (${error.message})`
+        )
+        continue
+      }
+      draftInputs.push({
+        file,
+        provider: path.basename(file, '.json'),
+        beforeDoc: JSON.parse(fs.readFileSync(basePath, 'utf-8')),
+        afterDoc,
+        afterText
+      })
+    }
+    valueResult = valueCheck({
+      report,
+      store,
+      drafts: draftInputs,
+      targets: run.targets ?? null,
+      citationFindings: citation.findings
+    })
+    if (valueResult.applied) {
+      for (const failure of valueResult.failures) {
+        problems.push(`value check: ${failure}`)
+      }
+    }
+  }
+  return { problems, citation, fdcCited, valueCheck: valueResult, report }
+}
+
 /** R5: validates one agent report for one step and records the result in run.json. */
 export function check(root, runArg, stepId, reportFile) {
   const location = resolveRun(root, runArg)
   const run = readRun(location)
+  const workflow = findWorkflow(root, run.workflow.id)
   const step = run.steps.find((item) => item.id === stepId)
   if (!step || step.kind !== 'agent') {
     throw new WorkflowError(
@@ -566,6 +1594,22 @@ export function check(root, runArg, stepId, reportFile) {
   }
   if (step.status === 'skipped') {
     throw new WorkflowError(`Step ${stepId} is skipped: ${step.reason}.`, 1)
+  }
+  const definition = workflow.steps.find((item) => item.id === stepId)
+  const drafts = curatorOutputs(definition)
+  if (drafts.length) {
+    // The draft's after hash becomes the baseline, so it can't move once later steps ran.
+    const index = run.steps.indexOf(step)
+    const later = run.steps
+      .slice(index + 1)
+      .filter((item) => item.kind !== 'maintainer')
+      .filter((item) => item.status === 'done' || item.status === 'failed')
+    if (later.length) {
+      throw new WorkflowError(
+        `Step ${stepId} can't be checked again after ${later.map((item) => item.id).join(', ')} ran; start a new run.`,
+        1
+      )
+    }
   }
   const realReport = (() => {
     try {
@@ -586,81 +1630,34 @@ export function check(root, runArg, stepId, reportFile) {
     }
   }
 
-  const problems = []
-  for (const upstream of step.after ?? []) {
-    const other = run.steps.find((item) => item.id === upstream)
-    if (other && other.status !== 'done' && other.status !== 'skipped') {
-      problems.push(`upstream step ${upstream} is ${other.status}`)
+  const {
+    problems,
+    citation,
+    fdcCited,
+    valueCheck: values,
+    report
+  } = evaluateReport(
+    root,
+    run,
+    step,
+    definition,
+    fs.readFileSync(realReport, 'utf-8')
+  )
+  if (drafts.length) {
+    step.writes = {}
+    for (const file of drafts) {
+      const after = sha256File(path.join(root, file))
+      step.writes[file] = { before: run.inputsAtStart?.[file] ?? null, after }
+      run.inputs[file] = after
     }
   }
-  const changed = changedInputs(root, run)
-  if (changed.length) {
-    problems.push(
-      `inputs changed since start: rerun (${changed.map(([file]) => file).join(', ')})`
-    )
-  }
-  for (const scriptStep of run.steps.filter((item) => item.kind === 'script')) {
-    if (changedOutputs(root, scriptStep).length) {
-      problems.push(
-        `script outputs of ${scriptStep.id} changed since run-scripts`
-      )
-    }
-  }
-
-  let report = null
-  let citation = { errors: 0, warnings: 0, findings: [] }
-  try {
-    report = extractReport(fs.readFileSync(realReport, 'utf-8'))
-  } catch (error) {
-    problems.push(`no report in the shared output contract (${error.message})`)
-  }
-  if (report) {
-    if (report.agent !== step.agent) {
-      problems.push(
-        `agent is ${JSON.stringify(report.agent)}, expected ${step.agent}`
-      )
-    }
-    const version = agentCardVersion(root, step.agent)
-    if (!version)
-      problems.push(`cannot read the agent card version of ${step.agent}`)
-    else if (report.promptVersion !== version) {
-      problems.push(
-        `promptVersion is ${JSON.stringify(report.promptVersion)}, the agent card says ${version}`
-      )
-    }
-    const repoInputs = step.inputs.filter((input) => input in run.inputs)
-    const findingFiles = scriptStepOutputs(run).map((file) =>
-      path.join(root, file)
-    )
-    const findings = checkReport(report, step.id, {
-      inputIds: loadInputIds(repoInputs.map((file) => path.join(root, file))),
-      findingIndex: findingFiles.length ? loadFindingIndex(findingFiles) : null,
-      repoRoot: root
-    })
-    citation = {
-      errors: findings.filter((finding) => finding.severity === 'error').length,
-      warnings: findings.filter((finding) => finding.severity === 'warning')
-        .length,
-      findings: findings.map((finding) => ({
-        id: finding.id,
-        severity: finding.severity,
-        target: finding.target,
-        field: finding.field,
-        evidence: finding.evidence
-      }))
-    }
-    if (citation.errors) {
-      problems.push(`citation check: ${citation.errors} error(s)`)
-    }
-    if (!findingFiles.length)
-      problems.push('run-scripts has recorded no outputs')
-  }
-
   const passed = problems.length === 0
   step.check = {
     passed,
     problems,
     citation,
+    fdcCited,
+    ...(values?.applied ? { valueCheck: values } : {}),
     report: {
       path: path.relative(realRoot, realReport),
       sha256: sha256File(realReport)
@@ -675,9 +1672,201 @@ export function check(root, runArg, stepId, reportFile) {
   return { step, passed }
 }
 
+// ----------------------------------------------------------------- completion hook (R7)
+
+/** The agents whose stops the hook looks at: the ones the workflows run. */
+export const HOOK_AGENTS = new Set([
+  'data-curator',
+  'food-chemist',
+  'nutrition-scientist',
+  'dietitian',
+  'formulation-scientist',
+  'qa-validator'
+])
+export const FINDING_ID = /^(DC|OS|FC|NS|DT|FS|QA|CU)-\d{3}$/
+const MAX_REASON = 600
+
+/**
+ * The reason a blocking hook would give (block mode is increment 3): fixed templates, the
+ * step id from run.json and finding ids that match FINDING_ID. Nothing from the report text.
+ */
+export function hookReason(stepId, problems, citation) {
+  const ids = [
+    ...new Set(
+      (citation?.findings ?? [])
+        .map((finding) => String(finding?.evidence ?? ''))
+        .flatMap((text) => text.match(/\b[A-Z]{2}-\d{3}\b/g) ?? [])
+        .filter((id) => FINDING_ID.test(id))
+    )
+  ].slice(0, 10)
+  const safeStep = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(stepId) ? stepId : 'step'
+  const parts = [
+    `workflow check failed for ${safeStep}: ${problems.length} problem(s).`,
+    ids.length ? `Cited ids to fix: ${ids.join(', ')}.` : '',
+    'Run node scripts/workflow.mjs status for the details, fix the report and return it again.'
+  ]
+  return parts.filter(Boolean).join(' ').slice(0, MAX_REASON)
+}
+
+function recordHookEvent(location, run, event) {
+  run.hookEvents = [...(run.hookEvents ?? []), event].slice(-50)
+  writeRun(location, run)
+}
+
+/**
+ * SubagentStop hook, record mode (0.5 R7, D11). Reads agent_type, agent_id,
+ * last_assistant_message and stop_hook_active from the payload, never the transcripts.
+ * No active run, another agent or no pending step for this agent: records nothing. Otherwise
+ * saves the message to the step's report path (from run.json) and runs the same check as
+ * `check`. Always exits 0: record mode never blocks, and `gates` never relies on the hook.
+ * Returns { recorded, outcome } for tests.
+ */
+export function hook(root, text) {
+  let payload
+  try {
+    payload = JSON.parse(text)
+  } catch {
+    return { recorded: false, outcome: 'no-payload' }
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { recorded: false, outcome: 'no-payload' }
+  }
+  let runs
+  try {
+    runs = runsDir(root)
+  } catch {
+    return { recorded: false, outcome: 'no-active-run' }
+  }
+  const active = path.join(runs, 'ACTIVE')
+  const activeStat = lstatOrNull(active)
+  if (!activeStat || !activeStat.isFile()) {
+    return { recorded: false, outcome: 'no-active-run' }
+  }
+  let location
+  try {
+    location = resolveRun(root, fs.readFileSync(active, 'utf-8').trim())
+  } catch {
+    return { recorded: false, outcome: 'no-active-run' }
+  }
+  const run = readRun(location)
+  const at = new Date().toISOString()
+  const agent = payload.agent_type
+  const agentId =
+    typeof payload.agent_id === 'string' ? payload.agent_id.slice(0, 64) : null
+  const base = {
+    at,
+    agentId,
+    stopHookActive: payload.stop_hook_active === true
+  }
+  if (typeof agent !== 'string' || !agent) {
+    // D6: a stop we can't attribute fails the gate, not the hook.
+    recordHookEvent(location, run, {
+      ...base,
+      outcome: 'unverified',
+      reason: 'the payload has no agent_type'
+    })
+    return { recorded: true, outcome: 'unverified' }
+  }
+  if (!HOOK_AGENTS.has(agent))
+    return { recorded: false, outcome: 'other-agent' }
+  const candidates = run.steps.filter(
+    (step) =>
+      step.kind === 'agent' &&
+      step.agent === agent &&
+      (step.status === 'pending' || step.status === 'failed')
+  )
+  if (candidates.length === 0) return { recorded: false, outcome: 'no-step' }
+  if (candidates.length > 1) {
+    recordHookEvent(location, run, {
+      ...base,
+      agent,
+      outcome: 'unverified',
+      reason: `more than one step waits for ${agent}`
+    })
+    return { recorded: true, outcome: 'unverified' }
+  }
+  const step = candidates[0]
+  const message = payload.last_assistant_message
+  if (typeof message !== 'string' || !message.trim()) {
+    step.status = 'failed'
+    step.reason = 'unverified: the hook payload has no last_assistant_message'
+    recordHookEvent(location, run, {
+      ...base,
+      agent,
+      step: step.id,
+      outcome: 'unverified',
+      reason: 'no last_assistant_message'
+    })
+    return { recorded: true, outcome: 'unverified' }
+  }
+  // The report path comes from run.json and must sit directly in the run folder.
+  const reportPath = path.resolve(root, step.report ?? '')
+  if (
+    path.dirname(reportPath) !== location.dir ||
+    !/^[a-z0-9-]+\.md$/.test(path.basename(reportPath))
+  ) {
+    recordHookEvent(location, run, {
+      ...base,
+      agent,
+      step: step.id,
+      outcome: 'error',
+      reason: 'the step has no report path inside the run folder'
+    })
+    return { recorded: true, outcome: 'error' }
+  }
+  const existing = lstatOrNull(reportPath)
+  if (existing && (existing.isSymbolicLink() || !existing.isFile())) {
+    recordHookEvent(location, run, {
+      ...base,
+      agent,
+      step: step.id,
+      outcome: 'error',
+      reason: 'the report path is not a plain file'
+    })
+    return { recorded: true, outcome: 'error' }
+  }
+  fs.writeFileSync(reportPath, message)
+  let outcome
+  try {
+    const { passed } = check(
+      root,
+      run.runId,
+      step.id,
+      path.relative(fs.realpathSync(root), reportPath)
+    )
+    outcome = passed ? 'passed' : 'failed'
+  } catch (error) {
+    const fresh = readRun(location)
+    recordHookEvent(location, fresh, {
+      ...base,
+      agent,
+      step: step.id,
+      outcome: 'error',
+      reason:
+        error instanceof WorkflowError
+          ? error.message.slice(0, 200)
+          : 'the check crashed'
+    })
+    return { recorded: true, outcome: 'error' }
+  }
+  const fresh = readRun(location)
+  const checked = fresh.steps.find((item) => item.id === step.id)
+  checked.check.by = 'hook'
+  checked.hookRuns = (checked.hookRuns ?? 0) + 1
+  recordHookEvent(location, fresh, {
+    ...base,
+    agent,
+    step: step.id,
+    outcome,
+    mode: 'record'
+  })
+  return { recorded: true, outcome }
+}
+
 export function gates(root, runArg) {
   const location = resolveRun(root, runArg)
   const run = readRun(location)
+  const workflow = findWorkflow(root, run.workflow.id)
   const blocking = []
   const conditions = []
   const changed = changedInputs(root, run)
@@ -686,13 +1875,30 @@ export function gates(root, runArg) {
       `inputs changed since start: rerun (${changed.map(([file]) => file).join(', ')})`
     )
   }
+  const referenceChanged = referenceChanges(
+    run.reference,
+    referenceFingerprint(root)
+  )
+  if (referenceChanged.length) {
+    blocking.push(
+      `reference store changed during the run (${referenceChanged.join(', ')})`
+    )
+  }
+  // D6: a stop the hook couldn't attribute or read fails the gate.
+  for (const event of run.hookEvents ?? []) {
+    if (event.outcome === 'unverified') {
+      blocking.push(`completion hook: unverified stop (${event.reason})`)
+    }
+  }
   let gateStep = null
   for (const step of run.steps) {
     if (step.kind === 'gate') {
       gateStep = step
       break
     }
-    if (step.kind === 'script') {
+    if (step.kind === 'route') {
+      if (step.status !== 'done') blocking.push(`${step.id} is ${step.status}`)
+    } else if (step.kind === 'script') {
       if (step.status !== 'done') blocking.push(`${step.id} is ${step.status}`)
       else if (changedOutputs(root, step).length) {
         blocking.push(`script outputs of ${step.id} changed since run-scripts`)
@@ -721,6 +1927,17 @@ export function gates(root, runArg) {
         conditions.push(
           `${step.id}: ${step.check.citation.warnings} citation warning(s)`
         )
+      }
+      // A draft is ready only through a passing value check (0.5 R13).
+      const definition = workflow.steps.find((item) => item.id === step.id)
+      if (
+        curatorOutputs(definition).length &&
+        step.check.valueCheck?.passed !== true
+      ) {
+        blocking.push(`${step.id}: the value check (R12) has not passed`)
+      }
+      for (const warning of step.check.valueCheck?.warnings ?? []) {
+        conditions.push(`${step.id}: ${warning}`)
       }
     } else if (step.kind === 'check') {
       const agents = run.steps.filter(
@@ -815,14 +2032,16 @@ export function finish(root, runArg) {
 // ---------------------------------------------------------------------------- CLI
 
 const USAGE = `Usage:
-  node scripts/workflow.mjs plan <workflow> --flags <file>
-  node scripts/workflow.mjs start <workflow> --base <sha> --flags <file>
+  node scripts/workflow.mjs plan <workflow> [--flags <file>]
+  node scripts/workflow.mjs start <workflow> --base <sha> (--flags <file> | --targets <id,id,...>)
   node scripts/workflow.mjs run-scripts <run>
   node scripts/workflow.mjs check <run> <step> <report>
   node scripts/workflow.mjs gates <run>
   node scripts/workflow.mjs status <run>
   node scripts/workflow.mjs confirm <run> <step> --by <name>
-  node scripts/workflow.mjs finish <run>`
+  node scripts/workflow.mjs finish <run>
+  node scripts/workflow.mjs reference-status [--format text|json]
+  node scripts/workflow.mjs hook   (SubagentStop payload on stdin; record mode)`
 
 function parseArgs(args, valued) {
   const positional = []
@@ -853,6 +2072,65 @@ function formatStatus(run) {
   return lines.map((line) => line.trimEnd()).join('\n')
 }
 
+/** Reads the hook payload from stdin; gives up after `ms` (a stop is never held up). */
+async function readStdin(ms = 10000) {
+  const chunks = []
+  let size = 0
+  const reading = (async () => {
+    for await (const chunk of process.stdin) {
+      size += chunk.length
+      if (size > 16 * 1024 * 1024) break
+      chunks.push(chunk)
+    }
+  })()
+  let timer
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(resolve, ms)
+  })
+  try {
+    await Promise.race([reading, timeout])
+  } catch {
+    return ''
+  } finally {
+    clearTimeout(timer)
+  }
+  return Buffer.concat(chunks).toString('utf-8')
+}
+
+/**
+ * `workflow.mjs hook`: record mode, so whatever happens it exits 0 and prints nothing (D11).
+ * The project root is CLAUDE_PROJECT_DIR, as the generated command is run from anywhere.
+ */
+async function mainHook(argv) {
+  try {
+    if (argv.length !== 3) return 0
+    const text = await readStdin()
+    hook(path.resolve(process.env.CLAUDE_PROJECT_DIR || process.cwd()), text)
+  } catch {
+    // Never block or fail a subagent stop in record mode.
+  }
+  return 0
+}
+
+function formatReferenceStatus(result) {
+  const lines = [
+    `${result.dir}: ${result.records} records, synced ${result.syncedAt ?? 'unknown (no sync-state.json entry)'}`,
+    `  index.json ${result.indexSha256.slice(0, 12)}, sync-state.json ${result.syncStateSha256?.slice(0, 12) ?? 'absent'}, shards ${result.shardsSha256.slice(0, 12)}`
+  ]
+  for (const [type, entry] of Object.entries(result.dataTypes)) {
+    const missing = result.core
+      .filter(({ nutrient }) => entry.missing[nutrient] > 0)
+      .map(
+        ({ field, nutrient }) =>
+          `${nutrient} ${field} (${entry.missing[nutrient]})`
+      )
+    lines.push(
+      `  ${type}: ${entry.records} records; core-8 missing: ${missing.length ? missing.join(', ') : 'none'}`
+    )
+  }
+  return lines.join('\n')
+}
+
 export function main(argv, root = process.cwd()) {
   const [command, ...rest] = argv.slice(2)
   const need = (positional, count) => {
@@ -863,23 +2141,23 @@ export function main(argv, root = process.cwd()) {
       case 'plan': {
         const { positional, options } = parseArgs(rest, ['--flags'])
         need(positional, 1)
-        if (!options['--flags']) throw new WorkflowError(USAGE)
         console.log(
           JSON.stringify(plan(root, positional[0], options['--flags']), null, 2)
         )
         return 0
       }
       case 'start': {
-        const { positional, options } = parseArgs(rest, ['--base', '--flags'])
+        const { positional, options } = parseArgs(rest, [
+          '--base',
+          '--flags',
+          '--targets'
+        ])
         need(positional, 1)
-        if (!options['--flags'] || !options['--base'])
-          throw new WorkflowError(USAGE)
-        const run = start(
-          root,
-          positional[0],
-          options['--base'],
-          options['--flags']
-        )
+        if (!options['--base']) throw new WorkflowError(USAGE)
+        const run = start(root, positional[0], options['--base'], {
+          flagsFile: options['--flags'],
+          targets: options['--targets']
+        })
         console.log(run.runId)
         return 0
       }
@@ -944,6 +2222,19 @@ export function main(argv, root = process.cwd()) {
         )
         return 0
       }
+      case 'reference-status': {
+        const { positional, options } = parseArgs(rest, ['--format'])
+        need(positional, 0)
+        const format = options['--format'] ?? 'text'
+        if (!['text', 'json'].includes(format)) throw new WorkflowError(USAGE)
+        const result = referenceStatus(root)
+        console.log(
+          format === 'json'
+            ? JSON.stringify(result, null, 2)
+            : formatReferenceStatus(result)
+        )
+        return 0
+      }
       default:
         throw new WorkflowError(USAGE)
     }
@@ -961,5 +2252,12 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  process.exitCode = main(process.argv)
+  if (process.argv[2] === 'hook') {
+    mainHook(process.argv).then((code) => {
+      process.exitCode = code
+      process.stdin.destroy()
+    })
+  } else {
+    process.exitCode = main(process.argv)
+  }
 }

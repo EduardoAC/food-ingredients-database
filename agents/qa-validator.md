@@ -3,7 +3,7 @@
 | Agent card   |                                                                   |
 | ------------ | ----------------------------------------------------------------- |
 | Id           | `qa-validator`                                                    |
-| Version      | 0.1.2                                                             |
+| Version      | 0.2.0                                                             |
 | Role         | Release gate: runs the deterministic checks and decides readiness |
 | Reviews      | Proposed changes, agent reports, the store and tracked source     |
 | Produces     | A gate report (`QA-nnn`) with a release verdict                   |
@@ -143,7 +143,7 @@ Run all of them. A gate that can't run is a failure, not a pass.
 First a short human summary: the verdict, the gates that failed, and what unblocks them.
 
 Then exactly one fenced `json` block of valid JSON (no comments or trailing commas) in the
-shared output contract (`agents/AGENTS.md`), with `"agent": "qa-validator"`, `"promptVersion": "0.1.2"`,
+shared output contract (`agents/AGENTS.md`), with `"agent": "qa-validator"`, `"promptVersion": "0.2.0"`,
 finding ids `QA-nnn`, the exact record id from the input as `target`, and the nutrient
-number (or `name`, `tags`, `provenance`, `record`) as `field`. Add `gates` (array of `{"gate", "command", "result": "pass | fail | not_run", "details"}`) and `release` (`{"verdict", "reasons"}`). Omit fields that don't
+number (or `name`, `tags`, `provenance`, `record`) as `field`. Add `gates` (array of `{"gate", "command", "result": "pass | fail | not_run", "details"}`) and `release` (`{"verdict", "reasons"}`). In a workflow run add `workflow`, `inputs` and `skillRuns` (contract v2). Omit fields that don't
 apply; use `null` for unknown values.

@@ -83,6 +83,9 @@ are omitted, never filled with placeholders.
   "promptVersion": "<version>",
   "scope": "<what was reviewed: ids, files, commit>",
   "capabilities": { "fileAccess": bool, "codeExecution": bool, "webAccess": bool },
+  "workflow": { "id": "<workflow id>", "runId": "<run id>", "step": "<step id>" },
+  "inputs": ["<repository path the brief gave you>"],
+  "skillRuns": ["<skill id>"],
   "summary": { "errors": n, "warnings": n, "info": n, "verdict": "pass | pass_with_warnings | fail" },
   "findings": [
     {
@@ -100,9 +103,38 @@ are omitted, never filled with placeholders.
       "handoff": "<agent id | maintainer | null>"
     }
   ],
+  "proposedValues": [
+    {
+      "target": "<exact record id>", "field": "<source file field, e.g. carbsPer100g>",
+      "nutrient": "<FDC nutrient number>", "value": n, "unit": "g | mg | kcal",
+      "source": "fdc:<id>", "derivation": "copied | converted", "conversion": "<rule, only when converted>"
+    }
+  ],
   "openQuestions": ["..."]
 }
 ```
+
+### Workflow fields (contract v2)
+
+- **In a workflow run** (the brief names a workflow, a run id and a step), copy them into
+  `workflow`, list the repository paths the brief gave you in `inputs`, and list in
+  `skillRuns` the ids of the skills whose script you ran or whose recorded output you used
+  (`composition-checks`, `outlier-screen`, …). Paths and ids only: no hashes and no commands,
+  because the runner records those in `run.json` and checks your lists against it. Outside a
+  workflow, omit `workflow`; `inputs` and `skillRuns` are still welcome.
+- **`proposedValues`** lists every number a report proposes to write into a source file. It
+  is required from data-curator whenever it proposes or drafts a value, and optional for
+  other agents. The runner checks each entry against its source record and against the diff,
+  so each changed number in the diff needs exactly one entry, and every entry must be in the
+  diff:
+  - `source` is a `fdc:<id>` record in the local reference store (`reference/fdc/`), cited as
+    a `verified` source in a finding. The record being corrected is never its own source.
+  - `derivation` is `copied` (the store value, rounded to the decimals the source file writes)
+    or `converted`, with `conversion` naming one of the allowed rules: `kj_to_kcal` (divide
+    by 4.184), `salt_to_sodium` (divide by 2.5, times 1000, g salt to mg sodium), `mg_to_ug`
+    or `ug_to_mg`.
+  - Any other derivation (by-difference arithmetic, averaging two records, a value from
+    memory) is not a proposal. Put it in `evidence` as an open question instead.
 
 Agent-specific additions: `recordGrades` (food-chemist, composition-checks),
 `nutrientPriorities` and `evidenceLevels` (nutrition-scientist), `coverageGaps` and
@@ -119,7 +151,9 @@ record files and `--findings` for the script outputs the agent was given).
     from
   - a repository file: `id` is its repository path
   - a script result: cite its `DC-`/`OS-` id in `evidence`, and as a source if you rely on it
-  - an FDC record: its FDC id, with the release in `name`
+  - an FDC record: its FDC id (`fdc:<number>`), with the release in `name`. It counts as
+    verified only if you read it in the local reference store (`reference/fdc/`), which only
+    data-curator reads; the runner checks that the store holds it
 
   Mark a source `verified` only if you read it in this run. Files under `reports/` are not
   sources: cite their finding ids.

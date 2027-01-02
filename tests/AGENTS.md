@@ -19,10 +19,15 @@ Vitest, outside-in: start from a public function or CLI command and assert on wh
 - `evaluation/`: the benchmark scorer (`score.test.mjs`, `node:test`), including the 84
   baseline and blanket reports scoring far below it.
 - `workflows/` (`node:test`): the settings deny rules (`settings.test.mjs`), the data-curator
-  write guard (`guard-writes.test.mjs`), the router (`route-change.test.mjs`, fixture
+  write guard and its D12 `agent_type` rule (`guard-writes.test.mjs`), the completion hook
+  in record mode on canned `SubagentStop` payloads (`hook.test.mjs`, AC 4), the router (`route-change.test.mjs`, fixture
   `fixtures/workflows/carb-convention/`), the runner (`workflow.test.mjs`, in `mkdtemp`
   copies, with the plan snapshots in `fixtures/workflows/plans/` and a real food-chemist
-  report in `fixtures/workflows/agent-reports/`, kept byte for byte and out of Prettier) and
+  report in `fixtures/workflows/agent-reports/`, kept byte for byte and out of Prettier, plus a
+  two-record fixture store in `fixtures/workflows/reference-store/` with fake ids, and the
+  tracked source as it was before the first data fix in `fixtures/workflows/sources/`, byte for
+  byte and out of Prettier, so the fixture reports still match when the real file changes), the
+  data-fix workflow and value check (`data-fix.test.mjs`, one case per R12 failure) and
   the static check (`check-workflows.test.mjs`, one failing fixture per rule).
 - Run `skills/`, `evaluation/` and `workflows/` with `npm run test:skills`; vitest doesn't pick
   them up (its include is `tests/**/*.test.ts`).

@@ -11,7 +11,11 @@
  *   - a step declares an output outside reports/runs/{run}/ (data-curator may also declare
  *     database/sources/*.json). Real enforcement stays in the settings and envelopes.
  *   - a step has an input under evaluation/ or reports/benchmark/
- *   - agent steps exceed the budget, or a trigger names no path or no change status
+ *   - agent steps exceed the budget, or a trigger names no path or no change status (a manual
+ *     trigger, `{ "manual": true }`, stands in for both: the router never picks it, 0.5 R13)
+ *   - a route step is missing its draft, comes twice, or comes after a step with a `when`
+ *   - reference/fdc/ is an input of anything but a data-curator step, or a data-curator step
+ *     that drafts a source file has no `report` inside reports/runs/{run}/
  *
  * Agents and their skills come from third_party/skills.lock.json (the `agents` section lists
  * each agent's envelope skills). Reads only; writes nothing. Exit 2 on bad usage or a file it
@@ -21,7 +25,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { KNOWN_FLAGS, globToRegExp } from './route-change.mjs'
-import { SCRIPT_SKILLS, STEP_KINDS, whenFlags } from './workflow.mjs'
+import {
+  CURATOR_OUTPUT,
+  REFERENCE_INPUT,
+  SCRIPT_SKILLS,
+  STEP_KINDS,
+  curatorOutputs,
+  whenFlags
+} from './workflow.mjs'
 
 export const LOCK_FILE = 'third_party/skills.lock.json'
 export const DEFAULT_FILE = 'workflows/workflows.json'
@@ -32,7 +43,6 @@ const HOOK_MODES = new Set(['record', 'block'])
 const STOP_ON = new Set(['any-failure'])
 const RUN_OUTPUT =
   /^reports\/runs\/\{run\}\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]*$/
-const CURATOR_OUTPUT = /^database\/sources\/[A-Za-z0-9._-]+\.json$/
 const BENCHMARK_INPUT = /^(?:evaluation|reports\/benchmark)(?:\/|$)/
 const TOP_KEYS = new Set(['$comment', 'version', 'workflows'])
 const WORKFLOW_KEYS = new Set([
@@ -55,7 +65,8 @@ const STEP_KEYS = new Set([
   'output',
   'when',
   'parallelGroup',
-  'brief'
+  'brief',
+  'report'
 ])
 
 const isObject = (value) =>
@@ -138,7 +149,20 @@ export function checkDefinitions(doc, { root = process.cwd(), lock } = {}) {
 
     // Trigger: the router picks a workflow only through it.
     const trigger = workflow.trigger
-    if (!isObject(trigger)) {
+    if (isObject(trigger) && 'manual' in trigger) {
+      if (trigger.manual !== true || Object.keys(trigger).length !== 1) {
+        problems.push(
+          at('a manual trigger is exactly { "manual": true }, with no paths')
+        )
+      }
+      if (!workflow.steps?.some?.((step) => curatorOutputs(step).length)) {
+        problems.push(
+          at(
+            'a manual workflow needs a data-curator step that drafts a source file'
+          )
+        )
+      }
+    } else if (!isObject(trigger)) {
       problems.push(at('trigger must be an object with paths and statuses'))
     } else {
       unknownKeys(
@@ -229,6 +253,9 @@ export function checkDefinitions(doc, { root = process.cwd(), lock } = {}) {
     const earlier = new Set()
     const stepIds = new Set()
     let agentSteps = 0
+    let routeSeen = false
+    let drafted = false
+    let whenSeen = false
     workflow.steps.forEach((step, stepIndex) => {
       if (!isObject(step)) {
         problems.push(at(`steps[${stepIndex}] must be an object`))
@@ -251,7 +278,28 @@ export function checkDefinitions(doc, { root = process.cwd(), lock } = {}) {
         if (step.kind !== 'agent')
           problems.push(sat('only agent steps run in a parallelGroup'))
       }
+      if (step.kind === 'route') {
+        if (routeSeen)
+          problems.push(sat('a workflow has one route step at most'))
+        if (!drafted) {
+          problems.push(
+            sat(
+              'a route step needs an earlier data-curator step that drafts a source file'
+            )
+          )
+        }
+        if (whenSeen) {
+          problems.push(
+            sat('the route step must come before every step with a when')
+          )
+        }
+        if ((step.skills ?? []).length)
+          problems.push(sat('a route step runs no skill'))
+        routeSeen = true
+      }
+      if (curatorOutputs(step).length) drafted = true
       if (step.when !== undefined) {
+        whenSeen = true
         try {
           for (const flag of whenFlags(step.when)) {
             if (!flags.has(flag))
@@ -306,6 +354,15 @@ export function checkDefinitions(doc, { root = process.cwd(), lock } = {}) {
         const repoInputs = []
         for (const input of step.inputs ?? []) {
           if (earlier.has(input)) continue
+          if (input === REFERENCE_INPUT) {
+            // The gitignored store: fingerprinted at start, never hashed or required here.
+            if (step.kind !== 'agent' || step.agent !== 'data-curator') {
+              problems.push(
+                sat(`only data-curator takes ${REFERENCE_INPUT} as an input`)
+              )
+            }
+            continue
+          }
           if (BENCHMARK_INPUT.test(input.replace(/^\.\//, ''))) {
             problems.push(
               sat(
@@ -349,6 +406,26 @@ export function checkDefinitions(doc, { root = process.cwd(), lock } = {}) {
             `output ${JSON.stringify(step.output)} is outside reports/runs/{run}/` +
               ' (only data-curator may also declare database/sources/*.json)'
           )
+        )
+      }
+
+      // A draft step writes the source file, so its report needs its own path.
+      if (curatorOutputs(step).length) {
+        if (
+          typeof step.report !== 'string' ||
+          !RUN_OUTPUT.test(step.report) ||
+          !isCleanRepoPath(step.report) ||
+          step.report.endsWith('/')
+        ) {
+          problems.push(
+            sat(
+              'a step that drafts a source file needs a report file inside reports/runs/{run}/'
+            )
+          )
+        }
+      } else if (step.report !== undefined) {
+        problems.push(
+          sat('only a step that drafts a source file has a report field')
         )
       }
 

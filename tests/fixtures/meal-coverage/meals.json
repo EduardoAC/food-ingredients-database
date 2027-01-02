@@ -691,15 +691,15 @@
         "Season with lemon, pepper, optional herbs."
       ],
       "nutrition": {
-        "kcal": 259.5,
-        "proteinG": 13.8,
-        "carbsG": 39.9,
-        "fatG": 4.3,
-        "fiberG": 14.2,
-        "sugarG": 10.5,
+        "kcal": 347.5,
+        "proteinG": 17.15,
+        "carbsG": 60.9,
+        "fatG": 6.1,
+        "fiberG": 16.2,
+        "sugarG": 16.55,
         "saturatedFatG": 0.4,
-        "sodiumMg": 492.0,
-        "saltG": 1.2
+        "sodiumMg": 504.5,
+        "saltG": 1.26
       },
       "tags": ["lunch", "high-fibre", "vegetarian"],
       "isEstimated": true,
@@ -985,15 +985,15 @@
         "Top with sliced avocado and 2 boiled eggs."
       ],
       "nutrition": {
-        "kcal": 500.2,
-        "proteinG": 22.2,
-        "carbsG": 30.7,
-        "fatG": 32.7,
-        "fiberG": 13.2,
-        "sugarG": 3.5,
-        "saturatedFatG": 6.5,
-        "sodiumMg": 494.0,
-        "saltG": 1.2
+        "kcal": 528.6,
+        "proteinG": 22.12,
+        "carbsG": 33.3,
+        "fatG": 35.94,
+        "fiberG": 13.04,
+        "sugarG": 3.48,
+        "saturatedFatG": 6.98,
+        "sodiumMg": 492.8,
+        "saltG": 1.23
       },
       "tags": ["breakfast", "avocado"],
       "isEstimated": true,

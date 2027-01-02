@@ -1,0 +1,93 @@
+[
+  {
+    "id": "fdc:9000001",
+    "provider": "fdc",
+    "externalId": "9000001",
+    "description": "Test fixture: chickpeas, canned, drained (not a real FDC record)",
+    "dataType": "SR Legacy",
+    "publicationDate": "2019-04-01",
+    "foodNutrients": [
+      { "number": "208", "name": "Energy", "amount": 139, "unitName": "KCAL" },
+      { "number": "203", "name": "Protein", "amount": 7.05, "unitName": "G" },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 2.77,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 22.5,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 6.4,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": 0.4,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 0.285,
+        "unitName": "G"
+      },
+      { "number": "307", "name": "Sodium, Na", "amount": 212, "unitName": "MG" }
+    ]
+  },
+  {
+    "id": "fdc:9000002",
+    "provider": "fdc",
+    "externalId": "9000002",
+    "description": "Test fixture: hummus, commercial (not a real FDC record)",
+    "dataType": "Foundation",
+    "publicationDate": "2020-10-30",
+    "foodNutrients": [
+      {
+        "number": "957",
+        "name": "Energy (Atwater General Factors)",
+        "amount": 229,
+        "unitName": "KCAL"
+      },
+      { "number": "203", "name": "Protein", "amount": 7.35, "unitName": "G" },
+      {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "amount": 17.1,
+        "unitName": "G"
+      },
+      {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "amount": 11.2,
+        "unitName": "G"
+      },
+      {
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "amount": 5.4,
+        "unitName": "G"
+      },
+      {
+        "number": "269",
+        "name": "Total Sugars",
+        "amount": null,
+        "unitName": "G"
+      },
+      {
+        "number": "606",
+        "name": "Fatty acids, total saturated",
+        "amount": 2.3,
+        "unitName": "G"
+      },
+      { "number": "307", "name": "Sodium, Na", "amount": 379, "unitName": "MG" }
+    ]
+  }
+]
