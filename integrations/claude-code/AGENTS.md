@@ -69,6 +69,12 @@ too**. Claude Code drops the rest without a warning.
   claude --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"
   ```
 
+  If the shell says `claude: command not found`, the Claude Code CLI isn't installed: only
+  the desktop app's bundled copy is there, and the app doesn't put it on `PATH`. Install the
+  CLI (see Claude Code's setup docs; `npm install -g @anthropic-ai/claude-code` is one way),
+  or run the bundled binary by its full path. Inside a desktop-app Code session that path is
+  `$CLAUDE_CODE_EXECPATH`, but the app manages it, so it can move when the app updates.
+
   `--tools` replaces the default set, so name every tool the session needs. Mixing `default`
   with names (`--tools "default,Grep,Glob"`) gives only the named tools. With this list, the
   `/fidb-wf-*` commands still load.
