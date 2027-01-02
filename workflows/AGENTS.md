@@ -202,6 +202,10 @@ For the draft step, and for any report with `proposedValues`:
    null) has a finding on that record naming the field; only targets change; `meta` doesn't.
 4. A record's core values come from one reference record. A value that keeps its old number,
    or comes from a second record, is a warning unless a finding names that field.
+5. `updatedAt` may change only on a target whose values changed. It must name the same
+   instant as the run's `startedAt`, in ISO 8601 with a zone, and be later than the old
+   value; any other `updatedAt` change fails. A changed record whose `updatedAt` kept its old
+   value is a warning, which becomes a gate condition.
 
 Each failure fails the step with the field named. A record with no reference record stays
 unchanged with a `needs-source` finding (D15).

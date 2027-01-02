@@ -1246,6 +1246,41 @@ export function diffSource(beforeDoc, afterDoc, provider) {
   }
 }
 
+export const UPDATED_AT = 'updatedAt'
+const ISO_8601 =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
+
+/**
+ * Why an updatedAt change is not allowed, or null: it must be on a record whose values
+ * changed, be ISO 8601, name the same instant as the run's start and be later than before.
+ */
+export function updatedAtProblem(change, valueChanged, startedAt) {
+  if (!valueChanged.has(change.target))
+    return 'changed on a record whose values did not change'
+  if (typeof change.after !== 'string' || !ISO_8601.test(change.after))
+    return `${JSON.stringify(change.after)} is not an ISO 8601 time with a zone`
+  const after = Date.parse(change.after)
+  const start = Date.parse(startedAt ?? '')
+  if (Number.isNaN(start)) return "the run's start time is unknown"
+  if (after !== start)
+    return `${change.after} is not the run's start time (${startedAt})`
+  const before = Date.parse(change.before ?? '')
+  if (!Number.isNaN(before) && after <= before)
+    return `${change.after} is not later than the old value ${change.before}`
+  return null
+}
+
+const afterIds = (draft) =>
+  new Set(
+    (draft.afterDoc?.ingredients ?? []).map(
+      (item) => `${draft.provider}:${item.id}`
+    )
+  )
+const beforeUpdatedAt = (draft, target) =>
+  (draft.beforeDoc?.ingredients ?? []).find(
+    (item) => `${draft.provider}:${item.id}` === target
+  )?.[UPDATED_AT] ?? null
+
 /** The decimals the source text writes for one field of one record (the R12 tolerance). */
 export function writtenDecimals(text, externalId, field) {
   const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -1287,7 +1322,8 @@ export function valueCheck({
   store,
   drafts = [],
   targets = null,
-  citationFindings = []
+  citationFindings = [],
+  startedAt = null
 }) {
   const proposals = Array.isArray(report?.proposedValues)
     ? report.proposedValues
@@ -1504,7 +1540,28 @@ export function valueCheck({
         }
       }
     }
+    // updatedAt (fix 4): only on a target whose values changed, set to the run's start time.
+    const valueChanged = new Set(
+      [...diff.numeric, ...diff.other]
+        .filter((change) => change.field !== UPDATED_AT)
+        .map((change) => change.target)
+    )
+    const stamped = new Set()
+    for (const change of diff.other.filter(
+      (item) => item.field === UPDATED_AT
+    )) {
+      stamped.add(change.target)
+      const problem = updatedAtProblem(change, valueChanged, startedAt)
+      if (problem) fail(`${change.target} updatedAt: ${problem}`)
+    }
+    for (const target of valueChanged) {
+      if (!stamped.has(target) && afterIds(draft).has(target))
+        result.warnings.push(
+          `${target} updatedAt: its values changed but updatedAt still says ${JSON.stringify(beforeUpdatedAt(draft, target))}, not the run's start time`
+        )
+    }
     for (const change of diff.other) {
+      if (change.field === UPDATED_AT) continue
       const names = namesFor(change.field)
       const named = findings.some(
         (finding) =>
@@ -1785,7 +1842,8 @@ export function evaluateReport(root, run, step, definition, text) {
       store,
       drafts: draftInputs,
       targets: run.targets ?? null,
-      citationFindings: citation.findings
+      citationFindings: citation.findings,
+      startedAt: run.startedAt
     })
     if (valueResult.applied) {
       for (const failure of valueResult.failures) {
