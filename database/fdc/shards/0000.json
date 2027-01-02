@@ -983,37 +983,37 @@
       {
         "number": "208",
         "name": "Energy",
-        "amount": 95,
+        "amount": 139,
         "unitName": "KCAL"
       },
       {
         "number": "203",
         "name": "Protein",
-        "amount": 5.4,
+        "amount": 7.1,
         "unitName": "G"
       },
       {
         "number": "205",
         "name": "Carbohydrate, by difference",
-        "amount": 12,
+        "amount": 22.5,
         "unitName": "G"
       },
       {
         "number": "204",
         "name": "Total lipid (fat)",
-        "amount": 1.9,
+        "amount": 2.8,
         "unitName": "G"
       },
       {
         "number": "291",
         "name": "Fiber, total dietary",
-        "amount": 5.4,
+        "amount": 6.4,
         "unitName": "G"
       },
       {
         "number": "269",
         "name": "Total Sugars",
-        "amount": 1,
+        "amount": 4,
         "unitName": "G"
       },
       {
@@ -1025,7 +1025,7 @@
       {
         "number": "307",
         "name": "Sodium, Na",
-        "amount": 240,
+        "amount": 246,
         "unitName": "MG"
       }
     ]
@@ -1235,31 +1235,31 @@
       {
         "number": "208",
         "name": "Energy",
-        "amount": 166,
+        "amount": 237,
         "unitName": "KCAL"
       },
       {
         "number": "203",
         "name": "Protein",
-        "amount": 7.9,
+        "amount": 7.8,
         "unitName": "G"
       },
       {
         "number": "205",
         "name": "Carbohydrate, by difference",
-        "amount": 8.6,
+        "amount": 15,
         "unitName": "G"
       },
       {
         "number": "204",
         "name": "Total lipid (fat)",
-        "amount": 9.6,
+        "amount": 17.8,
         "unitName": "G"
       },
       {
         "number": "291",
         "name": "Fiber, total dietary",
-        "amount": 6,
+        "amount": 5.5,
         "unitName": "G"
       },
       {
@@ -1271,13 +1271,13 @@
       {
         "number": "606",
         "name": "Fatty acids, total saturated",
-        "amount": 1.4,
+        "amount": 2.6,
         "unitName": "G"
       },
       {
         "number": "307",
         "name": "Sodium, Na",
-        "amount": 430,
+        "amount": 426,
         "unitName": "MG"
       }
     ]

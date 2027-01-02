@@ -52,3 +52,17 @@ Tracked newly added ingredient ids:
    npm test -- tests/local/mealCoverageDatabase.test.ts
    npm test -- tests/sync/additionalIngredientsImport.test.ts
    ```
+
+## Meals recomputed after ingredient corrections
+
+A meal's `nutrition` is the sum of its ingredients per `amountG`. When a correction changes an
+ingredient's values, recompute the meals that use it the same way the confidence test does
+(`computeMealNutrition`, rounded to 2 decimals; salt is sodium × 2.5 / 1000). Never widen a
+tolerance to make a meal fit.
+
+- 2027-01-02: `meal_0018` (Chickpea Salad Bowl) and `meal_0027` (Toast with Hummus, Avocado and
+  Eggs), all nine totals, after `ing_chickpeas` and `ing_hummus` were corrected from USDA FDC SR
+  Legacy `fdc:173800` and `fdc:174289` (data-fix run `20270101T211811Z-data-fix`). Their old
+  totals matched the earlier ingredient estimates, which didn't fit their own macros.
+  `meal_0018` says to rinse the chickpeas, but `ing_chickpeas` is drained and not rinsed, so its
+  sodium is the unrinsed value.
