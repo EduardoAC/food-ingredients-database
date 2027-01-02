@@ -18,7 +18,8 @@ export default defineConfig([
       'dist/',
       'coverage/',
       'reference/',
-      'src/api/**'
+      'src/api/**',
+      'website/dist/'
     ]
   },
   {
@@ -46,6 +47,16 @@ export default defineConfig([
     plugins: { css },
     language: 'css/css',
     extends: ['css/recommended']
+  },
+  {
+    // The showcase site. use-baseline flags properties every current browser has
+    // (font-stretch, outline, text-wrap), and no-invalid-properties can't parse var()
+    // inside color-mix(). The site targets current browsers only.
+    files: ['website/**/*.css'],
+    rules: {
+      'css/use-baseline': 'off',
+      'css/no-invalid-properties': 'off'
+    }
   },
   eslintConfigPrettier
 ])

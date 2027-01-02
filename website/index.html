@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>food-ingredients-database: ingredient nutrition you can trace</title>
+    <meta
+      name="description"
+      content="A TypeScript package and CLI with per-100 g nutrition for basic ingredients. Works offline, and every value says where it came from."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/home.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <!--slot:header-->
+      <main id="main">
+        <div class="hero">
+          <div>
+            <h1>Ingredient nutrition you can trace to its source</h1>
+            <p class="hero-lead">
+              A TypeScript package and CLI for recipe apps, meal planners and
+              calorie trackers. It ships per-100 g nutrition for basic
+              ingredients, works offline, and says where every value came from.
+              A value nobody measured stays empty. It never turns into 0.
+            </p>
+            <div class="install">
+              <code>npm install food-ingredients-database</code>
+              <button
+                type="button"
+                data-copy="npm install food-ingredients-database"
+              >
+                Copy
+              </button>
+            </div>
+            <p class="muted measure">
+              <!--value:foodCount-->
+              foods today:
+              <!--value:fdcCount-->
+              from USDA FoodData Central and
+              <!--value:trackedCount-->
+              curated in this repository. The
+              <a href="roadmap.html">roadmap</a> grows it to every basic
+              ingredient.
+            </p>
+          </div>
+          <div>
+            <article class="label" id="hero-label" aria-live="polite">
+              <noscript>
+                <p>Turn on JavaScript to see a food's label here.</p>
+              </noscript>
+            </article>
+            <label class="picker field" for="hero-food">
+              Show another ingredient
+              <select id="hero-food"></select>
+            </label>
+          </div>
+        </div>
+
+        <section aria-labelledby="uses">
+          <div class="section-intro">
+            <h2 id="uses">What apps do with it</h2>
+            <p>
+              Three common jobs, each run here on the data that ships in the
+              package today.
+            </p>
+          </div>
+
+          <div class="use">
+            <div class="use-text">
+              <h3>Total a recipe</h3>
+              <p>
+                Scale each ingredient from per 100 g to the grams in the recipe,
+                then add them up. These are the 31 meals the test suite checks
+                against the database.
+              </p>
+              <div class="code-block">
+                <pre><code>import {
+  loadLocalFoods,
+  toAdditionalIngredientFoodId
+} from 'food-ingredients-database'
+
+const foods = await loadLocalFoods()
+const byId = new Map(
+  foods.map((food) =&gt; [food.id, food])
+)
+
+function kcal(id: string, grams: number) {
+  const food = byId.get(
+    toAdditionalIngredientFoodId(id)
+  )
+  const energy = food?.foodNutrients
+    .find((n) =&gt; n.number === '208')
+  return energy?.amount == null
+    ? null
+    : (energy.amount * grams) / 100
+}</code></pre>
+              </div>
+            </div>
+            <div class="output">
+              <label class="field" for="meal-select">
+                Meal
+                <select id="meal-select"></select>
+              </label>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Ingredient</th>
+                      <th scope="col" class="num">Amount</th>
+                      <th scope="col" class="num">Energy</th>
+                      <th scope="col" class="num">Protein</th>
+                      <th scope="col" class="num">Carbs</th>
+                      <th scope="col" class="num">Fat</th>
+                    </tr>
+                  </thead>
+                  <tbody id="meal-rows"></tbody>
+                  <tfoot id="meal-totals"></tfoot>
+                </table>
+              </div>
+              <p class="output-note">
+                When an ingredient has no value for a nutrient, the total reads
+                missing instead of quietly adding 0.
+              </p>
+            </div>
+          </div>
+
+          <div class="use">
+            <div class="use-text">
+              <h3>Filter by tag</h3>
+              <p>
+                Tags mark categories and allergens, so a planner can leave out
+                nuts or list every legume.
+              </p>
+              <div class="code-block">
+                <pre><code id="tag-code"></code></pre>
+              </div>
+            </div>
+            <div class="output">
+              <div class="chip-groups" id="tag-chips"></div>
+              <p class="output-note" id="tag-count" aria-live="polite"></p>
+              <ul class="results" id="tag-results"></ul>
+            </div>
+          </div>
+
+          <div class="use">
+            <div class="use-text">
+              <h3>Look a food up by id</h3>
+              <p>
+                Ids read <code>&lt;provider&gt;:&lt;externalId&gt;</code>, so a
+                USDA food and one curated here never clash. Each record says
+                where its values came from.
+              </p>
+              <div class="code-block">
+                <pre><code id="lookup-code"></code></pre>
+              </div>
+            </div>
+            <div class="output">
+              <label class="field" for="lookup-select">
+                Id
+                <select id="lookup-select"></select>
+              </label>
+              <pre class="json"><code id="lookup-output"></code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="start">
+          <div class="section-intro">
+            <h2 id="start">Start using it</h2>
+            <p>
+              The data ships inside the package, so reading it needs no API key
+              and no network.
+            </p>
+          </div>
+          <ol class="steps">
+            <li>
+              <div>
+                <h3>Install the package</h3>
+                <div class="code-block has-copy">
+                  <pre><code>npm install food-ingredients-database</code></pre>
+                  <button
+                    type="button"
+                    data-copy="npm install food-ingredients-database"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Read foods in your code</h3>
+                <div class="code-block">
+                  <pre><code>import {
+  findFoodById,
+  searchLocalFoods
+} from 'food-ingredients-database'
+
+const salmon = await findFoodById(
+  'additional-ingredients:ing_salmon'
+)
+
+// Foods named like "chicken" that have a
+// protein value (nutrient 203)
+const matches = await searchLocalFoods('chicken', {
+  nutrientNumber: '203'
+})</code></pre>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Or search from the command line</h3>
+                <div class="code-block has-copy">
+                  <pre><code>npx food-ingredients search --query salmon --nutrientNumber 203</code></pre>
+                  <button
+                    type="button"
+                    data-copy="npx food-ingredients search --query salmon --nutrientNumber 203"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <p class="muted measure">
+                  Syncing more foods from USDA needs a free
+                  <code>FDC_API_KEY</code>. The
+                  <a
+                    href="https://github.com/EduardoAC/food-ingredients-database#readme"
+                    >README</a
+                  >
+                  covers the sync.
+                </p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="explore">
+          <div class="section-intro">
+            <h2 id="explore">Explore the project</h2>
+          </div>
+          <ul class="explore">
+            <li>
+              <a href="ingredients.html">Ingredients</a>
+              <p>
+                Search all
+                <!--value:foodCount-->
+                foods and open their per-100 g labels, with the source of every
+                value.
+              </p>
+            </li>
+            <li>
+              <a href="agents.html">Agents</a>
+              <p>
+                <!--value:agentCount-->
+                expert reviewers, from a food chemist to a dietitian, check
+                every change to the data.
+              </p>
+            </li>
+            <li>
+              <a href="skills.html">Skills</a>
+              <p>
+                The
+                <!--value:skillCount-->
+                checks the agents run, and the
+                <!--value:workflowCount-->
+                workflows that take a change through them.
+              </p>
+            </li>
+            <li>
+              <a href="roadmap.html">Roadmap</a>
+              <p>
+                <!--value:phaseCount-->
+                phases from today's seed to every basic ingredient, with a full
+                dataset as a SQLite file.
+              </p>
+            </li>
+          </ul>
+        </section>
+      </main>
+      <!--slot:footer-->
+    </div>
+  </body>
+</html>

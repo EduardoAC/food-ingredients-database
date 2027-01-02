@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Skills: food-ingredients-database</title>
+    <meta
+      name="description"
+      content="The checks the food-data agents run, and the workflows that take a change through them."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/common.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <!--slot:header-->
+      <main id="main">
+        <div class="page-title">
+          <h1>Skills</h1>
+          <p>
+            The
+            <!--value:skillCount-->
+            checks the agents run. Some are scripts that run offline with no
+            dependencies. The others are checklists the agents follow.
+          </p>
+        </div>
+
+        <section aria-labelledby="list">
+          <div class="section-intro">
+            <h2 id="list">What each skill does</h2>
+          </div>
+          <!--slot:skills-->
+        </section>
+
+        <section aria-labelledby="lock">
+          <div class="section-intro">
+            <h2 id="lock">Locked, so nothing drifts</h2>
+            <p>
+              Every skill and agent file is hashed in
+              <code>third_party/skills.lock.json</code>. The check below fails
+              on any changed, unknown or unlocked file, so a change needs a
+              review and a rehash. Third-party skills are read for ideas. They
+              are never installed.
+            </p>
+          </div>
+          <div class="code-block has-copy measure">
+            <pre><code>npm run verify:skills</code></pre>
+            <button type="button" data-copy="npm run verify:skills">
+              Copy
+            </button>
+          </div>
+        </section>
+
+        <section aria-labelledby="workflows">
+          <div class="section-intro">
+            <h2 id="workflows">Workflows</h2>
+            <p>
+              A workflow puts a data change through the skills and agents in a
+              fixed order. Its script plans the run, checks every report and
+              decides the gates. The sync stays with the maintainer.
+            </p>
+          </div>
+          <!--slot:workflows-->
+        </section>
+      </main>
+      <!--slot:footer-->
+    </div>
+  </body>
+</html>

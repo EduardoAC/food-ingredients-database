@@ -61,3 +61,6 @@ jobs:
 
       - name: Bundle size check
         run: npm run check:bundle
+
+      - name: Build the website
+        run: npm run build -w website

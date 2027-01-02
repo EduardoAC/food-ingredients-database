@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agents: food-ingredients-database</title>
+    <meta
+      name="description"
+      content="The expert agents that review every change to the food data before it ships."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/common.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <!--slot:header-->
+      <main id="main">
+        <div class="page-title">
+          <h1>Agents</h1>
+          <p>
+            <!--value:agentCount-->
+            expert agents review every change to the data before it ships. Each
+            one is a plain Markdown system prompt, so it runs with any model
+            provider.
+          </p>
+        </div>
+
+        <section aria-labelledby="who">
+          <div class="section-intro">
+            <h2 id="who">Who checks what</h2>
+            <p>
+              Each agent has its own scope and hands off what falls outside it.
+              Findings carry the agent's prefix, so a report can cite them.
+            </p>
+          </div>
+          <!--slot:agents-->
+        </section>
+
+        <section aria-labelledby="review">
+          <div class="section-intro">
+            <h2 id="review">How a change is reviewed</h2>
+            <p>
+              The <code>data-change</code> workflow runs when a tracked source
+              file changes. Agents in the same row don't depend on each other,
+              so they run at the same time. Each one runs only when the change
+              needs it.
+            </p>
+          </div>
+          <!--slot:pipeline-->
+        </section>
+
+        <section aria-labelledby="rules">
+          <div class="section-intro">
+            <h2 id="rules">Rules every agent works under</h2>
+          </div>
+          <ul class="rules">
+            <li>
+              <strong>No network</strong>
+              Agents read the repository and run the listed commands. They fetch
+              nothing and call no APIs.
+            </li>
+            <li>
+              <strong>No writes to the database</strong>
+              Only the data curator writes, and only proposed changes to
+              <code>database/sources/</code> on a branch. The database changes
+              through the sync, which the maintainer runs.
+            </li>
+            <li>
+              <strong>No value from memory</strong>
+              What an agent knows can raise a doubt. Only a source read during
+              the run can supply a value, and the citation check enforces it.
+            </li>
+            <li>
+              <strong>Benchmark answers stay hidden</strong>
+              No agent reads the benchmark. The maintainer scores an agent
+              against it whenever the agent changes.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="run">
+          <div class="section-intro">
+            <h2 id="run">Run them</h2>
+            <p>
+              Send an agent's file as the system message, then the records to
+              review as the task. In Claude Code they're installed as subagents.
+              Start the session with the Grep and Glob tools, because Claude
+              Code leaves them out of its default set (<a
+                href="https://github.com/EduardoAC/food-ingredients-database/blob/main/docs/context/known-issues.md"
+                >known issue 22</a
+              >).
+            </p>
+          </div>
+          <div class="code-block has-copy measure">
+            <pre><code>claude --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"</code></pre>
+            <button
+              type="button"
+              data-copy='claude --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"'
+            >
+              Copy
+            </button>
+          </div>
+          <p class="muted measure after-block">
+            Setup, models and tools for Claude Code are in
+            <a
+              href="https://github.com/EduardoAC/food-ingredients-database/blob/main/integrations/claude-code/AGENTS.md"
+              >integrations/claude-code</a
+            >.
+          </p>
+        </section>
+      </main>
+      <!--slot:footer-->
+    </div>
+  </body>
+</html>
