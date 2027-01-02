@@ -1,0 +1,69 @@
+name: Website
+
+# Builds the showcase site in website/ and deploys it to GitHub Pages. The site reads the
+# committed data, agents, skills, workflows and roadmap at build time, so it redeploys when
+# any of them change. Needs Settings > Pages > Source set to "GitHub Actions".
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'website/**'
+      - 'database/fdc/**'
+      - 'agents/**'
+      - 'skills/**'
+      - 'workflows/**'
+      - 'docs/context/**'
+      - 'tests/fixtures/meal-coverage/meals.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the website
+        run: npm run build -w website
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

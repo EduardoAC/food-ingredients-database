@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ingredients: food-ingredients-database</title>
+    <meta
+      name="description"
+      content="Every food in food-ingredients-database, per 100 g, with the source of every value."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/ingredients.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <!--slot:header-->
+      <main id="main">
+        <div class="page-title">
+          <h1>Ingredients</h1>
+          <p>
+            Every food in the database, per 100 g. Pick one to see its values,
+            where they came from and what is still missing.
+          </p>
+          <p class="muted">
+            Tracked ingredients carry the core 8 nutrients: energy, fat,
+            saturates, carbohydrate, sugars, fibre, protein and sodium. Foods
+            from USDA carry the full panel USDA publishes.
+          </p>
+        </div>
+        <noscript>
+          <p>
+            The list and labels need JavaScript. The same records are in
+            <a
+              href="https://github.com/EduardoAC/food-ingredients-database/tree/main/database/fdc/shards"
+              >database/fdc/shards</a
+            >
+            on GitHub.
+          </p>
+        </noscript>
+        <div class="explorer">
+          <div>
+            <div class="explorer-controls">
+              <label class="field" for="food-search">
+                Search by name, id or tag
+                <input
+                  type="search"
+                  id="food-search"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </label>
+              <label class="field" for="food-tag">
+                Tag
+                <select id="food-tag"></select>
+              </label>
+            </div>
+            <p class="food-count" id="food-count" aria-live="polite"></p>
+            <ul class="food-list" id="food-list" aria-label="Foods"></ul>
+          </div>
+          <div class="sticky">
+            <article
+              class="label"
+              id="food-label"
+              aria-live="polite"
+              tabindex="-1"
+            ></article>
+          </div>
+        </div>
+      </main>
+      <!--slot:footer-->
+    </div>
+  </body>
+</html>

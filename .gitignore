@@ -7,3 +7,4 @@ reports/
 # Local FDC reference store (synced by the maintainer; never committed or bundled)
 /reference/
 __pycache__/
+website/dist

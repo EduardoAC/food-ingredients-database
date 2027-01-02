@@ -1,0 +1,1033 @@
+/*
+  One family, Archivo, with its width axis doing the work: condensed and heavy for
+  headings and the food label, normal width for reading. The label is the one bold
+  element; everything around it stays quiet.
+*/
+
+:root {
+  --paper: #eaf0dc;
+  --label: #fbfcf7;
+  --ink: #2b1b2e;
+  --beet: #b0245a;
+  --leaf: #3f6b2a;
+  --muted: #6c6470;
+  --rule: #c9d3b4;
+
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.328rem;
+  --step-2: 1.66rem;
+  --step-3: 2.075rem;
+  --step-4: 2.594rem;
+
+  --measure: 38rem;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  font-size: 100%;
+  font-stretch: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-size: var(--step-0);
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  font-stretch: 68%;
+  font-weight: 800;
+  line-height: 1.02;
+  margin: 0 0 0.5em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: var(--step-3);
+}
+
+h3 {
+  font-size: var(--step-1);
+  font-stretch: 80%;
+  font-weight: 700;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+a {
+  color: var(--beet);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.16em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.16em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--beet);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+code,
+pre {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+pre code {
+  font-size: inherit;
+}
+
+.measure {
+  max-width: var(--measure);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.page {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.5rem 0.75rem;
+  z-index: 2;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Header and footer */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 2rem;
+  padding: 1.25rem 0 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.wordmark {
+  color: var(--ink);
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: var(--step-1);
+  letter-spacing: 0.005em;
+  text-decoration: none;
+  margin-right: auto;
+}
+
+.site-nav,
+.site-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-nav a,
+.site-links a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-links a:hover {
+  color: var(--beet);
+}
+
+.site-nav a[aria-current='page'] {
+  color: var(--beet);
+  text-decoration: underline;
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.3em;
+}
+
+.site-links {
+  color: var(--muted);
+}
+
+.version {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.site-footer {
+  margin-top: 6rem;
+  padding: 2rem 0 3rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: var(--step--1);
+  max-width: var(--measure);
+}
+
+/* Sections */
+
+main > section {
+  margin-top: clamp(4rem, 9vw, 7rem);
+}
+
+.section-intro {
+  max-width: var(--measure);
+  margin-bottom: 2rem;
+}
+
+.section-intro p {
+  color: var(--muted);
+}
+
+/* Hero */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  padding-top: clamp(2.5rem, 7vw, 5.5rem);
+}
+
+.hero h1 {
+  font-size: clamp(2.75rem, 7.2vw, 5.4rem);
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.005em;
+  margin-bottom: 1.5rem;
+  max-width: 11ch;
+}
+
+.hero-lead {
+  font-size: var(--step-1);
+  line-height: 1.45;
+  max-width: 34rem;
+}
+
+.picker {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  font-size: var(--step--1);
+}
+
+/* Install line */
+
+.install {
+  display: flex;
+  align-items: stretch;
+  max-width: 34rem;
+  margin: 2rem 0 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--label);
+}
+
+.install code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+
+.install button,
+.code-block button {
+  border: 0;
+  border-left: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  padding: 0 1rem;
+  cursor: pointer;
+}
+
+.install button:hover {
+  background: var(--beet);
+}
+
+/* Form controls */
+
+label.field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+select,
+input[type='search'] {
+  font: inherit;
+  font-size: var(--step-0);
+  color: var(--ink);
+  background: var(--label);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  padding: 0.5rem 0.65rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* The food label */
+
+.label {
+  background: var(--label);
+  border: 2px solid var(--ink);
+  padding: 0.6rem 0.9rem 0.9rem;
+  font-stretch: 85%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.label.is-changing .label-title,
+.label.is-changing .label-core {
+  animation: label-change 220ms ease-out;
+}
+
+@keyframes label-change {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.label-title {
+  font-size: var(--step-3);
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 0.98;
+  margin: 0;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.label-basis {
+  margin: 0;
+  padding: 0.25rem 0;
+  font-weight: 700;
+  border-bottom: 10px solid var(--ink);
+}
+
+.label-core,
+.label-more dl {
+  margin: 0;
+}
+
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.22rem 0;
+  border-bottom: 1px solid var(--ink);
+}
+
+.label-row dt {
+  font-weight: 700;
+}
+
+.label-row dd {
+  margin: 0;
+  text-align: right;
+}
+
+.label-row.is-energy {
+  font-size: var(--step-1);
+  border-bottom-width: 5px;
+  padding: 0.3rem 0;
+}
+
+.label-row.is-energy dt {
+  font-weight: 900;
+}
+
+.label-row.is-energy .amount {
+  font-weight: 900;
+}
+
+.label-row.is-sub dt {
+  font-weight: 400;
+  padding-left: 1rem;
+}
+
+.label-row.is-small {
+  font-size: var(--step--1);
+}
+
+.label-row.is-small dt {
+  font-weight: 400;
+}
+
+.label-core .label-row:last-child {
+  border-bottom: 10px solid var(--ink);
+}
+
+.unit {
+  font-weight: 400;
+}
+
+.not-measured {
+  display: inline-block;
+  color: var(--beet);
+  font-weight: 600;
+  padding: 0 0.3rem;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--beet) 18%, transparent) 0 1px,
+    transparent 1px 5px
+  );
+}
+
+.label-gap {
+  margin: 0;
+  padding: 0.5rem 0;
+  font-size: var(--step--1);
+  border-bottom: 1px solid var(--ink);
+}
+
+.label-gap .not-measured {
+  display: inline;
+  padding: 0.05rem 0.2rem;
+}
+
+.label-more {
+  border-bottom: 1px solid var(--ink);
+}
+
+.label-more summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
+  font-weight: 700;
+  color: var(--beet);
+}
+
+.label-more[open] summary {
+  border-bottom: 1px solid var(--ink);
+}
+
+.label-more .label-row:last-child {
+  border-bottom: 0;
+}
+
+.label-source {
+  padding-top: 0.6rem;
+  color: var(--leaf);
+  font-size: var(--step--1);
+  font-stretch: 100%;
+  line-height: 1.4;
+}
+
+.label-source p {
+  margin: 0 0 0.2rem;
+}
+
+.label-id code {
+  color: var(--ink);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.label-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.label-tags li {
+  border: 1px solid var(--leaf);
+  border-radius: 999px;
+  padding: 0 0.55rem;
+}
+
+.tag-kind {
+  color: var(--muted);
+}
+
+/* Uses: prose and code on one side, the live output on the other */
+
+.use {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(2rem, 4vw, 3.5rem);
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.use:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.use-text p {
+  max-width: 32rem;
+}
+
+.code-block {
+  position: relative;
+  margin: 0;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 3px;
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  font-size: 0.84rem;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.code-block.has-copy pre {
+  padding-right: 5.5rem;
+}
+
+.code-block button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--paper) 40%, transparent);
+  border-radius: 3px;
+  padding: 0.2rem 0.6rem;
+}
+
+.code-block button:hover {
+  border-color: var(--paper);
+}
+
+.output {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.output-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.output-head .field {
+  flex: 1 1 14rem;
+}
+
+/* Tables */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+thead th {
+  font-weight: 700;
+  border-bottom: 2px solid var(--ink);
+  white-space: nowrap;
+}
+
+tbody th {
+  font-weight: 600;
+}
+
+tbody th code {
+  white-space: nowrap;
+}
+
+td.num,
+th.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+tfoot .is-total th,
+tfoot .is-total td {
+  font-weight: 800;
+  border-top: 2px solid var(--ink);
+}
+
+tfoot .is-stated th,
+tfoot .is-stated td {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.cell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cell-note {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.output-note {
+  font-size: var(--step--1);
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Chips */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chip-groups {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.chip-label {
+  margin: 0 0 0.35rem;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.chip {
+  font: inherit;
+  font-size: var(--step--1);
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.chip[aria-pressed='true'] .tag-kind {
+  color: var(--rule);
+}
+
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2 12rem;
+  column-gap: 2rem;
+}
+
+.results li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--rule);
+  break-inside: avoid;
+}
+
+.result-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.json {
+  background: var(--label);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  max-height: 26rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* Start using it: a real sequence, so it is numbered */
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2.5rem;
+  max-width: 48rem;
+}
+
+.steps > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0 1rem;
+}
+
+.steps > li::before {
+  content: counter(step);
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: var(--step-3);
+  line-height: 1;
+  color: var(--beet);
+}
+
+.steps h3 {
+  margin-bottom: 0.4rem;
+}
+
+/* Explore: four doors, set large and plain */
+
+.explore {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(2rem, 5vw, 4rem);
+}
+
+.explore li {
+  padding: 1.25rem 0 1.5rem;
+  border-top: 2px solid var(--ink);
+}
+
+.explore a {
+  display: inline-block;
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: var(--step-4);
+  line-height: 1;
+  color: var(--ink);
+  text-decoration: none;
+  margin-bottom: 0.5rem;
+}
+
+.explore a:hover {
+  color: var(--beet);
+}
+
+.explore p {
+  margin: 0;
+  max-width: 28rem;
+  color: var(--muted);
+}
+
+/* Ingredients page */
+
+.page-title {
+  padding-top: clamp(2.5rem, 6vw, 4.5rem);
+  max-width: var(--measure);
+}
+
+.page-title h1 {
+  font-size: clamp(2.5rem, 6vw, 4.2rem);
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 0.95;
+}
+
+.page-title p {
+  font-size: var(--step-1);
+  line-height: 1.45;
+}
+
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: start;
+  margin-top: 2.5rem;
+}
+
+.explorer-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.food-count {
+  color: var(--muted);
+  font-size: var(--step--1);
+  margin: 0 0 0.5rem;
+}
+
+.food-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2 15rem;
+  column-gap: 1.5rem;
+}
+
+.food-list li {
+  break-inside: avoid;
+}
+
+.food-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.45rem 0.35rem;
+  cursor: pointer;
+}
+
+.food-list button:hover .food-name {
+  color: var(--beet);
+}
+
+.food-list button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.food-list button[aria-pressed='true'] .result-value {
+  color: var(--rule);
+}
+
+.food-list .empty {
+  padding: 0.5rem 0;
+  color: var(--muted);
+}
+
+.sticky {
+  position: sticky;
+  top: 1.5rem;
+  max-height: calc(100vh - 3rem);
+  overflow-y: auto;
+}
+
+/* Agents, skills, workflows */
+
+.rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  max-width: 52rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2.5rem;
+}
+
+.rules li {
+  border-left: 3px solid var(--leaf);
+  padding-left: 1rem;
+}
+
+.rules strong {
+  display: block;
+  font-stretch: 80%;
+  font-size: var(--step-1);
+  line-height: 1.15;
+  margin-bottom: 0.3rem;
+}
+
+.flow {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.75rem;
+  max-width: 46rem;
+}
+
+.flow-row {
+  position: relative;
+}
+
+.flow-row + .flow-row::before {
+  content: '';
+  position: absolute;
+  left: 1.25rem;
+  top: -1.75rem;
+  height: 1.75rem;
+  border-left: 2px solid var(--ink);
+}
+
+.flow-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.flow-together {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+.flow-step {
+  border: 2px solid var(--ink);
+  background: var(--label);
+  padding: 0.55rem 0.8rem;
+}
+
+.flow-step.is-human {
+  border-color: var(--leaf);
+  border-style: dashed;
+}
+
+.flow-name {
+  display: block;
+  font-weight: 700;
+}
+
+.flow-note {
+  display: block;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.workflow + .workflow {
+  margin-top: 3.5rem;
+}
+
+.phases {
+  list-style: none;
+  counter-reset: phase;
+  margin: 0;
+  padding: 0;
+  max-width: 48rem;
+}
+
+.phases > li {
+  counter-increment: phase;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.phases > li::before {
+  content: counter(phase);
+  grid-row: span 2;
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: var(--step-4);
+  line-height: 0.9;
+  color: var(--beet);
+}
+
+.phases h3 {
+  margin-bottom: 0.35rem;
+}
+
+.phases p {
+  margin: 0;
+}
+
+.two-tier {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.5rem 2.5rem;
+  max-width: 52rem;
+}
+
+.two-tier > div {
+  border-top: 2px solid var(--ink);
+  padding-top: 0.75rem;
+}
+
+noscript p {
+  border: 2px dashed var(--beet);
+  padding: 0.75rem 1rem;
+  max-width: var(--measure);
+}
+
+/* Narrow screens */
+
+@media (max-width: 52rem) {
+  .hero,
+  .use,
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .explore,
+  .rules {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sticky {
+    position: static;
+  }
+
+  .explorer-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label.is-changing .label-title,
+  .label.is-changing .label-core {
+    animation: none;
+  }
+}
+
+.after-block {
+  margin-top: 1rem;
+}

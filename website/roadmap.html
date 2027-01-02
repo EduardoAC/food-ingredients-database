@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Roadmap: food-ingredients-database</title>
+    <meta
+      name="description"
+      content="Where food-ingredients-database is heading: every basic ingredient, from permissive sources, curated in the open."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/common.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <!--slot:header-->
+      <main id="main">
+        <div class="page-title">
+          <h1>Roadmap</h1>
+          <p>
+            One package that is safe for commercial use, with every basic
+            ingredient. It is seeded from permissive sources, then curated in
+            this repository as the source of truth.
+          </p>
+        </div>
+
+        <section aria-labelledby="phases">
+          <div class="section-intro">
+            <h2 id="phases">Phases</h2>
+            <p>
+              In order, from the
+              <a
+                href="https://github.com/EduardoAC/food-ingredients-database/blob/main/docs/context/training-dataset-roadmap.md"
+                >training dataset roadmap</a
+              >. Issue numbers link to the known issues.
+            </p>
+          </div>
+          <!--slot:phases-->
+        </section>
+
+        <section aria-labelledby="target">
+          <div class="section-intro">
+            <h2 id="target">The package it builds toward</h2>
+            <p>
+              One curated source builds both parts of a single npm package.
+              People edit only the curated source. Both parts are build outputs.
+            </p>
+          </div>
+          <div class="two-tier">
+            <div>
+              <h3>A core bundled in the JS</h3>
+              <p>
+                About 1,000 staples with the core 8 nutrients, group, state and
+                tags. It reads synchronously in any runtime: browser, React
+                Native, edge or Node.
+              </p>
+            </div>
+            <div>
+              <h3>The full dataset as a SQLite file</h3>
+              <p>
+                Every ingredient with the full nutrient panel, provenance and
+                portions, for any SQLite driver.
+              </p>
+            </div>
+            <div>
+              <h3>Permissive sources, in priority order</h3>
+              <p>
+                USDA FDC Foundation (CC0), then FDC SR Legacy (CC0), then UK
+                CoFID (OGL). CIQUAL (Etalab 2.0) comes later.
+              </p>
+            </div>
+          </div>
+          <p class="muted measure after-block">
+            The target design, with its schema and query API, is in
+            <a
+              href="https://github.com/EduardoAC/food-ingredients-database/blob/main/docs/context/architecture.md#target-architecture-planned-not-built-yet"
+              >architecture.md</a
+            >.
+          </p>
+        </section>
+      </main>
+      <!--slot:footer-->
+    </div>
+  </body>
+</html>

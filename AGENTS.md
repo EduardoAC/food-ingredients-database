@@ -33,6 +33,7 @@ disguised as zero: the same rules make it usable as **training data**
 | [skills/AGENTS.md](skills/AGENTS.md)                                                         | adding or changing a skill the agents use                              |
 | [third_party/PROVENANCE.md](third_party/PROVENANCE.md)                                       | looking at, or updating from, third-party skills and agents            |
 | [integrations/claude-code/AGENTS.md](integrations/claude-code/AGENTS.md)                     | using the agents in Claude Code, or changing their models and tools    |
+| [website/AGENTS.md](website/AGENTS.md)                                                       | changing the showcase site on GitHub Pages (its own npm workspace)     |
 
 Each main folder also has its own `AGENTS.md` with what lives there, its rules and how to extend
 it. **Before changing files in a folder, read its `AGENTS.md`** (and the ones in the folders above
@@ -41,7 +42,8 @@ it); some tools load them automatically, others don't:
 [src/local/](src/local/AGENTS.md), [src/cli/](src/cli/AGENTS.md), [src/bin/](src/bin/AGENTS.md),
 [database/](database/AGENTS.md), [scripts/](scripts/AGENTS.md), [tests/](tests/AGENTS.md),
 [agents/](agents/AGENTS.md), [skills/](skills/AGENTS.md), [evaluation/](evaluation/AGENTS.md),
-[workflows/](workflows/AGENTS.md), [integrations/claude-code/](integrations/claude-code/AGENTS.md).
+[workflows/](workflows/AGENTS.md), [integrations/claude-code/](integrations/claude-code/AGENTS.md),
+[website/](website/AGENTS.md).
 When you change how a folder works, update its file in the same commit. Keep the root file for
 what applies everywhere, and the folder files for local detail. Name new ones `AGENTS.md`, not
 after a specific tool.
@@ -69,6 +71,8 @@ node scripts/route-change.mjs --changes <name-status.txt> --before <dir>   # whi
 node scripts/workflow.mjs plan data-change --flags <flags.json>            # steps, briefs, commands
 node scripts/workflow.mjs reference-status                                 # local FDC reference store (data-fix)
 node skills/composition-checks/scripts/check-records.mjs database/fdc --no-fail   # data-quality checks
+npm run dev -w website        # the showcase site (its own workspace; Node 20.19+ for Vite 7)
+npm run build -w website      # typecheck and build the site to website/dist
 ```
 
 A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. Don't rely on
