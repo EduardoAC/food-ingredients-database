@@ -205,7 +205,12 @@ For the draft step, and for any report with `proposedValues`:
 5. `updatedAt` may change only on a target whose values changed. It must name the same
    instant as the run's `startedAt`, in ISO 8601 with a zone, and be later than the old
    value; any other `updatedAt` change fails. A changed record whose `updatedAt` kept its old
-   value is a warning, which becomes a gate condition.
+   value is a warning, which becomes a gate condition. The one exception is
+   `start ... --restamp ing_a,ing_b`: each id must also be a target, `run.json` records them
+   as `restamp`, and the draft may give them the run's start time with no value change (for
+   records changed in an earlier commit that left `updatedAt` behind). The same time and
+   "later" rules apply, and a restamp record left unstamped is a warning. The maintainer
+   names them; the runner doesn't read git history to check.
 
 Each failure fails the step with the field named. A record with no reference record stays
 unchanged with a `needs-source` finding (D15).

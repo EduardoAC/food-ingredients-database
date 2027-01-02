@@ -411,7 +411,7 @@ export function renderWorkflowSkill(id, settings, definition, prefix) {
       `**Targets.** The records to fix are: $ARGUMENTS. If that is empty, ask which records (ids such as \`ing_chickpeas\`) and stop.`,
       '**Reference store.** Run `node scripts/workflow.mjs reference-status`. With no store, stop: the maintainer syncs it first.',
       `**Plan.** Run \`node scripts/workflow.mjs plan ${id}\`. Steps with a \`when\` wait for the route step.`,
-      `**Start.** Run \`node scripts/workflow.mjs start ${id} --base "$(git rev-parse HEAD)" --targets <ids>\` with the ids comma-separated. It prints the run id.`,
+      `**Start.** Run \`node scripts/workflow.mjs start ${id} --base "$(git rev-parse HEAD)" --targets <ids>\` with the ids comma-separated. Add \`--restamp <ids>\` only for records the maintainer names for it in this request. It prints the run id.`,
       `**Draft.** Make one Agent call with \`subagent_type\` \`${draft?.agent ?? 'data-curator'}\`. Its prompt: the ${draft?.id ?? 'draft'} step's brief from the plan (it ends with the citing rule below), the targets, its inputs by path, and \`workflow\` as \`{ "id": "${id}", "runId": "<run id>", "step": "${draft?.id ?? 'draft'}" }\`. Then record it (step 7 below) before anything else.`,
       '**Route and scripts.** Run `node scripts/workflow.mjs run-scripts <run id>`. It runs the route step (flags from the draft) and then the skill scripts.'
     )

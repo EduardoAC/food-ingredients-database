@@ -32,6 +32,11 @@
  * against the proposals, and one reference record per food. The draft's after hash then
  * becomes the input baseline.
  *
+ * --restamp <id,id,...> (data-fix only, every id also a target) lets the draft set updatedAt
+ * to the run's start time on those records although their values don't change: for a record
+ * whose values changed in an earlier commit that left its updatedAt behind. The maintainer
+ * names them, and run.json records them as `restamp`; the runner doesn't read git history.
+ *
  * Old errors are conditions, not blockers. `start` (and `run-scripts`, for a run without one)
  * runs each script step's skills on the base copy and records the outputs as run.baseline. The
  * draft's DC-/OS- citations are checked against it, as the draft runs before the scripts.
@@ -771,11 +776,35 @@ export function parseTargets(root, workflow, value) {
   return targets
 }
 
+/** --restamp: targets whose updatedAt the draft may set although their values don't change. */
+export function parseRestamp(targets, value) {
+  if (value === undefined) return null
+  if (!targets) throw new WorkflowError('--restamp needs --targets.')
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new WorkflowError('--restamp needs <id,id,...>.')
+  }
+  const restamp = []
+  for (const raw of value.split(',')) {
+    const match = TARGET_ID.exec(raw.trim())
+    if (!match) {
+      throw new WorkflowError(
+        `--restamp: ${JSON.stringify(raw.trim())} is not a record id (ing_<name>).`
+      )
+    }
+    const id = `additional-ingredients:${match[1]}`
+    if (!targets.includes(id)) {
+      throw new WorkflowError(`--restamp: ${id} is not a target of this run.`)
+    }
+    if (!restamp.includes(id)) restamp.push(id)
+  }
+  return restamp
+}
+
 export function start(
   root,
   workflowId,
   base,
-  { flagsFile, targets: targetsArg } = {},
+  { flagsFile, targets: targetsArg, restamp: restampArg } = {},
   now = new Date()
 ) {
   if (!/^[0-9a-f]{7,40}$/.test(base ?? '')) {
@@ -785,6 +814,7 @@ export function start(
   }
   const workflow = findWorkflow(root, workflowId)
   const targets = parseTargets(root, workflow, targetsArg)
+  const restamp = parseRestamp(targets, restampArg)
   const flags = flagsFor(workflow, flagsFile)
   const reference = referenceFingerprint(root)
   const needsReference = workflow.steps.some((step) =>
@@ -831,6 +861,7 @@ export function start(
     base,
     flags,
     ...(targets ? { targets } : {}),
+    ...(restamp ? { restamp } : {}),
     startedAt: now.toISOString(),
     inputs,
     inputsAtStart: { ...inputs },
@@ -1252,11 +1283,11 @@ const ISO_8601 =
 
 /**
  * Why an updatedAt change is not allowed, or null: it must be on a record whose values
- * changed, be ISO 8601, name the same instant as the run's start and be later than before.
+ * changed or that the run's --restamp names, be ISO 8601, name the same instant as the run's start and be later than before.
  */
-export function updatedAtProblem(change, valueChanged, startedAt) {
-  if (!valueChanged.has(change.target))
-    return 'changed on a record whose values did not change'
+export function updatedAtProblem(change, mayStamp, startedAt) {
+  if (!mayStamp.has(change.target))
+    return 'changed on a record whose values did not change (and not named in --restamp)'
   if (typeof change.after !== 'string' || !ISO_8601.test(change.after))
     return `${JSON.stringify(change.after)} is not an ISO 8601 time with a zone`
   const after = Date.parse(change.after)
@@ -1323,7 +1354,8 @@ export function valueCheck({
   drafts = [],
   targets = null,
   citationFindings = [],
-  startedAt = null
+  startedAt = null,
+  restamp = []
 }) {
   const proposals = Array.isArray(report?.proposedValues)
     ? report.proposedValues
@@ -1546,13 +1578,20 @@ export function valueCheck({
         .filter((change) => change.field !== UPDATED_AT)
         .map((change) => change.target)
     )
+    const mayStamp = new Set([...valueChanged, ...(restamp ?? [])])
     const stamped = new Set()
     for (const change of diff.other.filter(
       (item) => item.field === UPDATED_AT
     )) {
       stamped.add(change.target)
-      const problem = updatedAtProblem(change, valueChanged, startedAt)
+      const problem = updatedAtProblem(change, mayStamp, startedAt)
       if (problem) fail(`${change.target} updatedAt: ${problem}`)
+    }
+    for (const target of restamp ?? []) {
+      if (!stamped.has(target) && target.startsWith(`${draft.provider}:`))
+        result.warnings.push(
+          `${target} updatedAt: named in --restamp but not set to the run's start time`
+        )
     }
     for (const target of valueChanged) {
       if (!stamped.has(target) && afterIds(draft).has(target))
@@ -1843,7 +1882,8 @@ export function evaluateReport(root, run, step, definition, text) {
       drafts: draftInputs,
       targets: run.targets ?? null,
       citationFindings: citation.findings,
-      startedAt: run.startedAt
+      startedAt: run.startedAt,
+      restamp: run.restamp ?? []
     })
     if (valueResult.applied) {
       for (const failure of valueResult.failures) {
@@ -2353,7 +2393,7 @@ export function finish(root, runArg) {
 
 const USAGE = `Usage:
   node scripts/workflow.mjs plan <workflow> [--flags <file>]
-  node scripts/workflow.mjs start <workflow> --base <sha> (--flags <file> | --targets <id,id,...>)
+  node scripts/workflow.mjs start <workflow> --base <sha> (--flags <file> | --targets <id,id,...> [--restamp <id,id,...>])
   node scripts/workflow.mjs run-scripts <run>
   node scripts/workflow.mjs check <run> <step> <report>
   node scripts/workflow.mjs gates <run>
@@ -2482,13 +2522,15 @@ export function main(argv, root = process.cwd()) {
         const { positional, options } = parseArgs(rest, [
           '--base',
           '--flags',
-          '--targets'
+          '--targets',
+          '--restamp'
         ])
         need(positional, 1)
         if (!options['--base']) throw new WorkflowError(USAGE)
         const run = start(root, positional[0], options['--base'], {
           flagsFile: options['--flags'],
-          targets: options['--targets']
+          targets: options['--targets'],
+          restamp: options['--restamp']
         })
         console.log(run.runId)
         return 0

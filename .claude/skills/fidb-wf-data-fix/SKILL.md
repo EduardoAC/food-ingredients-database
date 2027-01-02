@@ -30,7 +30,7 @@ Run the `data-fix` workflow (1.0.1) from `workflows/workflows.json`, as `workflo
 1. **Targets.** The records to fix are: $ARGUMENTS. If that is empty, ask which records (ids such as `ing_chickpeas`) and stop.
 2. **Reference store.** Run `node scripts/workflow.mjs reference-status`. With no store, stop: the maintainer syncs it first.
 3. **Plan.** Run `node scripts/workflow.mjs plan data-fix`. Steps with a `when` wait for the route step.
-4. **Start.** Run `node scripts/workflow.mjs start data-fix --base "$(git rev-parse HEAD)" --targets <ids>` with the ids comma-separated. It prints the run id.
+4. **Start.** Run `node scripts/workflow.mjs start data-fix --base "$(git rev-parse HEAD)" --targets <ids>` with the ids comma-separated. Add `--restamp <ids>` only for records the maintainer names for it in this request. It prints the run id.
 5. **Draft.** Make one Agent call with `subagent_type` `data-curator`. Its prompt: the draft step's brief from the plan (it ends with the citing rule below), the targets, its inputs by path, and `workflow` as `{ "id": "data-fix", "runId": "<run id>", "step": "draft" }`. Then record it (step 7 below) before anything else.
 6. **Route and scripts.** Run `node scripts/workflow.mjs run-scripts <run id>`. It runs the route step (flags from the draft) and then the skill scripts.
 7. **Agents.** Run `node scripts/workflow.mjs status <run id>`, then, in the plan's order, one Agent call per pending agent step, with `subagent_type` set to the step's agent. Each prompt holds the step's brief from the plan (it ends with the citing rule below), its inputs by path, its report path and its `workflow` fields (`id`, `runId`, `step`). Send the steps of one parallel group in a single message. Skip skipped steps.

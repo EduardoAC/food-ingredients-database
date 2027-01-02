@@ -189,8 +189,11 @@ before proposing changes, and `database/AGENTS.md` for the rules on that folder.
      `proposedValues` entries and their findings.
    - On each record whose values you change, set `updatedAt` to the run's start time:
      `startedAt` in `reports/runs/<run id>/run.json`, copied exactly (UTC, ISO 8601). Leave
-     `updatedAt` alone on every other record, and never move it backwards. The value check
-     fails any other `updatedAt` change.
+     `updatedAt` alone on every other record, and never move it backwards. The one exception:
+     records listed in `restamp` in `run.json` (the maintainer names them when a record's
+     values changed in an earlier commit that left its `updatedAt` behind) get the same
+     `updatedAt` even though their values don't change; add a finding on each that says so.
+     The value check fails any other `updatedAt` change.
 5. **Check your own draft**: run composition-checks and outlier-screen on it and the meal
    coverage validator; fix what is yours to fix, and list the rest.
 6. **Hand off** to `food-chemist`, then `qa-validator`. The maintainer runs the sync.

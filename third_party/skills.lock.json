@@ -216,7 +216,7 @@
   },
   "agents": {
     "agents/data-curator.md": {
-      "sha256": "3a6e7dc1925bd96bd842179de5c15f8c58dde11564a9fc679e310f4b7de3fca4",
+      "sha256": "ef66ed18dd2c53a830745ecbec6ded8fcc86fb4ab22805205df512df5f3b7528",
       "skills": [
         "composition-checks",
         "outlier-screen",
@@ -268,8 +268,8 @@
     "scripts/check-workflows.mjs": "2429071dad6274d4a662c1fcd50ea4b4da51e5f3fce82df3cac4c8ba0ca848bd",
     "scripts/guard-writes.mjs": "ad0e387d4f06c61c9ea5eba1a7a4f9b4419f378024727435009d2f87741e38de",
     "scripts/route-change.mjs": "62cad0e43d14f442f07f9a864c2c634344cee1ac5e513b1ac28c42721253de76",
-    "scripts/workflow.mjs": "dc88bab7efa2b4792868886c79aa23f9993ee5e94cb96fa33115ea67c3d442d3",
-    "workflows/AGENTS.md": "7a9d8e899e68e660b886882e2b61697e09fa16df815c6c5428edd97787c0f47e",
+    "scripts/workflow.mjs": "33a490984c0b55cb2c979479f84b748b089d321dc74f3fc25c11cd1d5135b6cc",
+    "workflows/AGENTS.md": "405381ed48bac2a3cdbaf31f1fd941631284d3ac70995e141b12f031879cf613",
     "workflows/workflows.json": "b58dd12bbc58b6f0cd10646b75ae92ee46adfba7e26ef2a8fc660ace25bb39ac"
   }
 }

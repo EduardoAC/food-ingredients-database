@@ -246,14 +246,15 @@ function draftReport(runId, edit = (report) => report) {
   return `# data-curator draft\n\n\`\`\`json\n${JSON.stringify(edited, null, 2)}\n\`\`\`\n`
 }
 
-function started(copy) {
+function started(copy, ...extra) {
   const result = copy.run(
     'start',
     'data-fix',
     '--base',
     'bf3561b',
     '--targets',
-    TARGETS
+    TARGETS,
+    ...extra
   )
   assert.equal(result.status, 0, result.stderr)
   return result.stdout.trim()
@@ -1098,6 +1099,107 @@ test('a changed record left with its old updatedAt is a warning and a gate condi
     assert.match(
       copy.run('gates', id).stdout,
       /condition: draft: additional-ingredients:ing_chickpeas updatedAt: its values changed but updatedAt still says "2026-01-04T00:00:00\+00:00"/
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
+
+// ------------------------------------------- --restamp: a stamp without a value change
+
+test('start --restamp records the named targets, and refuses a record that is not a target', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy, '--restamp', 'ing_vegan_rashers')
+    assert.deepEqual(copy.readRun(id).restamp, [RASHERS])
+  } finally {
+    copy.cleanup()
+  }
+  const other = makeCopy()
+  try {
+    const result = other.run(
+      'start',
+      'data-fix',
+      '--base',
+      'bf3561b',
+      '--targets',
+      'ing_chickpeas',
+      '--restamp',
+      'ing_hummus'
+    )
+    assert.equal(result.status, 2, result.stdout)
+    assert.match(
+      result.stderr,
+      /--restamp: additional-ingredients:ing_hummus is not a target of this run/
+    )
+  } finally {
+    other.cleanup()
+  }
+})
+
+test('a record named in --restamp may take the run start as updatedAt with no value change', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy, '--restamp', 'ing_vegan_rashers')
+    const at = startOf(copy, id)
+    const result = checkDraft(
+      copy,
+      id,
+      setFields(draftText(copy.baseText, at), 'ing_vegan_rashers', stamp(at)),
+      draftReport(id)
+    )
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    assert.deepEqual(
+      stepOf(copy.readRun(id), 'draft').check.valueCheck.warnings,
+      []
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
+
+test('--restamp keeps the other updatedAt rules: the run start only, and never backwards', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy, '--restamp', 'ing_vegan_rashers')
+    const result = checkDraft(
+      copy,
+      id,
+      setFields(
+        draftText(copy.baseText, startOf(copy, id)),
+        'ing_vegan_rashers',
+        {
+          updatedAt: JSON.stringify('2027-01-01T12:00:00Z')
+        }
+      ),
+      draftReport(id)
+    )
+    assert.equal(result.status, 1, result.stdout)
+    assert.match(
+      result.stdout,
+      /ing_vegan_rashers updatedAt: 2027-01-01T12:00:00Z is not the run's start time/
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
+
+test('a record named in --restamp but left unstamped is a warning', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy, '--restamp', 'ing_vegan_rashers')
+    const result = checkDraft(
+      copy,
+      id,
+      draftText(copy.baseText, startOf(copy, id)),
+      draftReport(id)
+    )
+    assert.equal(result.status, 0, result.stdout)
+    assert.deepEqual(
+      stepOf(copy.readRun(id), 'draft').check.valueCheck.warnings,
+      [
+        `${RASHERS} updatedAt: named in --restamp but not set to the run's start time`
+      ]
     )
   } finally {
     copy.cleanup()
