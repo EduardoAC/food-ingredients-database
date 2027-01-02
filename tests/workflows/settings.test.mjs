@@ -1,6 +1,7 @@
 // Checks the committed Claude Code permission rules (R8, R10): benchmark material and the
 // settings file are denied, the older protections are still there, and no allow rule opens
-// a way to the benchmark. Also checks the settings write guard (0.5 D12, AC 10).
+// a way to the benchmark. Also checks the settings write guard (0.5 D12, AC 10) and that the
+// workflow sign-off (`confirm`, `finish`) stays an ask rule.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -10,7 +11,18 @@ const settingsPath = fileURLToPath(
   new URL('../../.claude/settings.json', import.meta.url)
 )
 const settings = JSON.parse(readFileSync(settingsPath, 'utf8'))
-const { allow = [], deny = [] } = settings.permissions ?? {}
+const { allow = [], ask = [], deny = [] } = settings.permissions ?? {}
+
+// A person confirms the sign-off: these stay ask rules, and nothing pre-approves them.
+const SIGN_OFF_ASKS = [
+  'Bash(node scripts/workflow.mjs confirm *)',
+  'Bash(node scripts/workflow.mjs finish *)'
+]
+
+const SIGN_OFF_USES = [
+  ['Bash', 'node scripts/workflow.mjs confirm run-1'],
+  ['Bash', 'node scripts/workflow.mjs finish run-1']
+]
 
 const NEW_DENIES = [
   'Read(./evaluation/**)',
@@ -102,6 +114,19 @@ test('no allow rule matches benchmark material or the scorer', () => {
       `allow rule names benchmark material: ${rule}`
     )
     for (const [tool, value] of BENCHMARK_USES) {
+      assert.ok(
+        !ruleMatches(rule, tool, value),
+        `allow rule ${rule} matches ${tool} ${value}`
+      )
+    }
+  }
+})
+
+test('ask holds the workflow sign-off rules, and no allow rule pre-approves them', () => {
+  for (const rule of SIGN_OFF_ASKS)
+    assert.ok(ask.includes(rule), `missing ask: ${rule}`)
+  for (const rule of allow) {
+    for (const [tool, value] of SIGN_OFF_USES) {
       assert.ok(
         !ruleMatches(rule, tool, value),
         `allow rule ${rule} matches ${tool} ${value}`
