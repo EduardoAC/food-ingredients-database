@@ -67,6 +67,7 @@ npm run check:claude          # fail if the Claude Code wrappers drift from thei
 npm run check:workflows       # static check of workflows/workflows.json (agents, skills, inputs, outputs)
 node scripts/route-change.mjs --changes <name-status.txt> --before <dir>   # which workflow, which flags
 node scripts/workflow.mjs plan data-change --flags <flags.json>            # steps, briefs, commands
+node scripts/workflow.mjs reference-status                                 # local FDC reference store (data-fix)
 node skills/composition-checks/scripts/check-records.mjs database/fdc --no-fail   # data-quality checks
 ```
 

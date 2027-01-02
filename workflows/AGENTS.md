@@ -153,6 +153,23 @@ draft (data-curator writes the source file from reference/fdc/; report draft.md)
   draft's hash the baseline, so any later edit still fails `gates`. The draft can't be
   checked again once a later step ran: start a new run.
 - `gates` is `ready` only if the draft's value check passed; its warnings become conditions.
+- In Claude Code, `/fidb-wf-data-fix ing_a,ing_b` runs this procedure up to the gates verdict
+  (`integrations/claude-code/AGENTS.md`).
+
+### Lessons from the first runs (Jan 2027)
+
+- **Pick targets that can pass.** Every open domain error blocks `gates`, including one that
+  was there before the fix. A record that needs a source (D15) can be checked in its own run,
+  but in the same run as the corrections its old error blocks them.
+- **Give every reviewer the citing rule in its prompt** (`skills/citation-check/SKILL.md`, "How
+  agents cite"). A source is a record id from the input, a repository file outside `reports/`,
+  a `DC-`/`OS-` id about the same record, or an FDC id. Files under `reports/` (the draft, the
+  base copy, `run.json`, upstream reports) and upstream `CU-`/`FC-` ids are named in the
+  evidence, never listed as sources. Reviewers can't read `reference/fdc/`, so their `fdc:`
+  ids are `unverified`; only data-curator's can be verified. All three failed checks in the
+  first runs broke one of these rules.
+- **After the sync, meals that use a corrected ingredient drift.** Recompute their totals from
+  the corrected ingredients (`tests/fixtures/meal-coverage/README.md`); never widen a tolerance.
 
 ### Value check (R12)
 
@@ -175,8 +192,8 @@ unchanged with a `needs-source` finding (D15).
 
 ## Reference store
 
-The maintainer syncs it with the existing CLI (needs `FDC_API_KEY` and network; about 14k
-foods at the default throttle):
+The maintainer syncs it with the existing CLI (needs `FDC_API_KEY` and network; 8,217 records
+on 2027-01-01, 7,793 SR Legacy and 424 Foundation):
 
 ```bash
 npm run sync:foods -- --provider fdc --dataTypes "SR Legacy,Foundation" --dataDir reference/fdc
@@ -185,7 +202,9 @@ npm run sync:foods -- --provider fdc --dataTypes "SR Legacy,Foundation" --dataDi
 - `node scripts/workflow.mjs reference-status` (`--format json` for the JSON) prints the
   record count, the `sync-state.json` date, the hashes and, per data type, how many records
   lack each core-8 value. The sync fetches the abridged nutrient list, so a core value can be
-  missing; missing is `null`, and a `null` can't back a proposed value.
+  missing; missing is `null`, and a `null` can't back a proposed value. On 2027-01-01, 329 of
+  424 Foundation records had no 208 (kcal; they report energy as 957/958 only), so a
+  Foundation match keeps its old energy, with a finding, or the food comes from SR Legacy.
 - `start` records the store's fingerprint in `run.json` (`reference`: SHA-256 of
   `index.json`, of `sync-state.json` and of the shards, and the record count), or
   `present: false` when there is no store. `check` and `gates` fail if it changed since
