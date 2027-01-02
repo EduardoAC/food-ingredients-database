@@ -84,6 +84,20 @@ export const REFERENCE_INPUT = 'reference/fdc/'
 /** The only files an agent step may declare as its output: data-curator's source drafts. */
 export const CURATOR_OUTPUT = /^database\/sources\/[A-Za-z0-9._-]+\.json$/
 const TARGET_ID = /^(?:additional-ingredients:)?(ing_[a-z0-9_]+)$/
+
+/**
+ * The citing rule, appended to every agent step's brief by `plan` and printed in the generated
+ * /fidb-wf-* procedures. One constant, so the two never drift. citation-check enforces it.
+ */
+export const CITING_RULE = [
+  'How to cite (citation-check enforces this; a report that breaks it fails its check):',
+  "- As sources, cite only: exact record ids from your inputs (additional-ingredients:ing_example, not ing_example); fdc:<id> ids from the reference store (reference/fdc/); repository paths; and the script finding ids (DC-/OS-) this run's outputs contain, from a finding with the same target.",
+  "- Never cite files under reports/, or another agent's finding ids (CU-, FC-, NS-, DT-, FS-, QA-), as sources. Mention those in evidence instead.",
+  '- Knowledge from memory goes in evidence, marked "from memory", never as a source.'
+].join('\n')
+
+/** An agent step's brief as the plan gives it: the definition's brief, then the citing rule. */
+export const agentBrief = (brief) => `${brief}\n\n${CITING_RULE}`
 const BASE_DIR = 'base'
 const BASELINE_DIR = 'baseline'
 
@@ -378,7 +392,7 @@ export function resolvePlan(workflow, flags, runId = '{run}', targets = null) {
         if (targets) resolved.targets = targets
       }
       resolved.workflow = { id: workflow.id, runId, step: step.id }
-      resolved.brief = step.brief
+      resolved.brief = agentBrief(step.brief)
       resolved.completion = `node scripts/workflow.mjs check ${runId} ${step.id} ${resolved.report}`
     } else if (step.kind === 'check') {
       resolved.completion = 'every agent step that runs has a passing check'

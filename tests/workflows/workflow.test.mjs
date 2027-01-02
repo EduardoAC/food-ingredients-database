@@ -8,7 +8,12 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { evaluateWhen, parseWhen, whenFlags } from '../../scripts/workflow.mjs'
+import {
+  CITING_RULE,
+  evaluateWhen,
+  parseWhen,
+  whenFlags
+} from '../../scripts/workflow.mjs'
 import { extractReport } from '../../skills/citation-check/scripts/check-citations.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -149,6 +154,58 @@ for (const name of Object.keys(FLAG_SETS)) {
     }
   })
 }
+
+/** Every agent step's brief ends with the citing rule, once; no other step carries it. */
+function assertCitingRule(plan, label) {
+  const agents = plan.steps.filter((step) => step.kind === 'agent')
+  assert.ok(agents.length > 0, label)
+  for (const step of plan.steps) {
+    const count = String(step.brief ?? '').split(CITING_RULE).length - 1
+    if (step.kind === 'agent') {
+      assert.equal(count, 1, `${label} ${step.id}`)
+      assert.ok(
+        step.brief.endsWith(`\n\n${CITING_RULE}`),
+        `${label} ${step.id}`
+      )
+    } else assert.equal(count, 0, `${label} ${step.id}`)
+  }
+}
+
+test('every agent brief in every plan snapshot holds the citing rule', () => {
+  const dir = path.join(FIXTURES, 'plans')
+  const files = fs.readdirSync(dir).filter((name) => name.endsWith('.json'))
+  assert.deepEqual(
+    files.sort(),
+    Object.keys(FLAG_SETS)
+      .map((n) => `${n}.json`)
+      .sort()
+  )
+  for (const file of files) {
+    assertCitingRule(
+      JSON.parse(fs.readFileSync(path.join(dir, file), 'utf-8')),
+      file
+    )
+  }
+  assert.match(CITING_RULE, /CU-, FC-, NS-, DT-, FS-, QA-/)
+  assert.match(CITING_RULE, /from memory/)
+  assert.match(CITING_RULE, /reports\//)
+})
+
+test('plan data-fix gives the citing rule to its draft and review steps', () => {
+  const copy = makeCopy()
+  try {
+    const result = copy.run('plan', 'data-fix')
+    assert.equal(result.status, 0, result.stderr)
+    const plan = JSON.parse(result.stdout)
+    assertCitingRule(plan, 'data-fix')
+    assert.match(
+      plan.steps.find((step) => step.id === 'draft').brief,
+      /cite DC-\/OS- ids only from the run's baseline/
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
 
 test('the plan shows the parallel review group', () => {
   const copy = makeCopy()

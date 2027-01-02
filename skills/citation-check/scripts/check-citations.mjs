@@ -12,6 +12,7 @@
  *   - records read from an --input file are cited by their exact record id, and script
  *     findings (DC-nnn, OS-nnn) cited by a finding exist in the --findings outputs with the
  *     same target
+ *   - an agent finding id (CU-, FC-, NS-, DT-, FS-, QA-) is never a source
  *   - every finding has something checkable: a source with an id or URL, or a cited
  *     script finding id
  *   - a finding that proposes a new value carries at least one verified source other than
@@ -38,7 +39,7 @@ import {
   writeOut
 } from '../../composition-checks/scripts/check-records.mjs'
 
-export const TOOL_VERSION = '1.2.1'
+export const TOOL_VERSION = '1.2.2'
 
 const DOI = /^10\.\d{4,9}\/\S+$/i
 const PMID = /^\d{1,9}$/
@@ -48,6 +49,8 @@ const REPO_PATH = /^(database|docs|src|tests|skills|agents|evaluation)\//
 /** A script finding id: DC-nnn (composition-checks) or OS-nnn (outlier-screen). */
 const FINDING_ID = /^(DC|OS)-\d+$/
 const FINDING_ID_IN_TEXT = /\b(?:DC|OS)-\d+\b/g
+/** An agent report's finding id (data-curator CU, food-chemist FC, and so on): never a source. */
+const AGENT_FINDING_ID = /^(CU|FC|NS|DT|FS|QA)-\d+$/
 const SEVERITIES = new Set(['error', 'warning', 'info'])
 const VERIFICATION = new Set(['verified', 'unverified'])
 /** Recommendation wording that proposes a concrete replacement value. */
@@ -90,6 +93,7 @@ export function classifyIdentifier(id) {
   if (/^pmid:\s*\d+$/i.test(value) || PMID.test(value)) return 'pmid'
   if (FDC.test(value)) return 'fdc'
   if (FINDING_ID.test(value)) return 'finding-id'
+  if (AGENT_FINDING_ID.test(value)) return 'agent-finding-id'
   if (/^reports\//.test(value)) return 'report-path'
   if (REPO_PATH.test(value)) return 'repo-path'
   if (NAMESPACED.test(value)) return 'namespaced'
@@ -312,6 +316,19 @@ export function checkReport(report, label, context = {}) {
           'Cite the script finding ids (DC-nnn, OS-nnn) the finding relies on instead.'
       })
     }
+    if (kind === 'agent-finding-id') {
+      add({
+        target: where,
+        field: 'sources.id',
+        severity: 'error',
+        category: 'citation',
+        observed: id,
+        expected: 'a record id, repository path, script finding id or FDC id',
+        evidence: `Source "${name || '?'}" cites ${value}, an agent finding id. Agent finding ids (CU-, FC-, NS-, DT-, FS-, QA-) are never sources: mention them in evidence instead.`,
+        recommendation:
+          'Move the id into the evidence, and cite what that finding rests on (a record id, a script finding id, an FDC id).'
+      })
+    }
     if (
       kind === 'repo-path' &&
       context.repoRoot &&
@@ -335,6 +352,7 @@ export function checkReport(report, label, context = {}) {
       verification === 'verified' &&
       kind !== 'finding-id' &&
       kind !== 'report-path' &&
+      kind !== 'agent-finding-id' &&
       misses.length === 0
     ) {
       const local =

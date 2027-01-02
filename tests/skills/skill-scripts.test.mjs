@@ -268,6 +268,56 @@ test('citation-check: identifiers are classified', () => {
   assert.equal(classifyIdentifier('fdc:171688'), 'fdc')
   assert.equal(classifyIdentifier('database/fdc/shards/0000.json'), 'repo-path')
   assert.equal(classifyIdentifier(''), 'missing')
+  assert.equal(classifyIdentifier('DC-034'), 'finding-id')
+  for (const id of ['CU-001', 'FC-003', 'NS-010', 'DT-002', 'FS-001', 'QA-001'])
+    assert.equal(classifyIdentifier(id), 'agent-finding-id')
+})
+
+test('citation-check: an agent finding id as a source is an error of its own, verified or not', () => {
+  const report = {
+    agent: 'food-chemist',
+    capabilities: { webAccess: false },
+    findings: [
+      finding('FC-001', {
+        sources: [
+          { name: 'data-curator draft', id: 'CU-001', verification: 'verified' }
+        ]
+      }),
+      finding('FC-002', {
+        sources: [
+          {
+            name: 'nutrition-scientist',
+            id: 'NS-004',
+            verification: 'unverified'
+          }
+        ]
+      }),
+      finding('FC-003', {
+        evidence: 'Agrees with the draft (CU-001).',
+        sources: [{ name: 'Source file', id: 't:1', verification: 'verified' }]
+      })
+    ]
+  }
+  const found = checkReports([{ label: 'r', report }], {
+    inputIds: new Set(['t:1'])
+  }).findings
+  for (const [where, id] of [
+    ['FC-001', 'CU-001'],
+    ['FC-002', 'NS-004']
+  ]) {
+    const mine = found.filter((f) => f.target.endsWith(`#${where}`))
+    assert.equal(mine.length, 1, JSON.stringify(mine))
+    assert.equal(mine[0].severity, 'error')
+    assert.equal(mine[0].field, 'sources.id')
+    assert.match(
+      mine[0].evidence,
+      new RegExp(
+        `cites ${id}, an agent finding id\\. Agent finding ids \\(CU-, FC-, NS-, DT-, FS-, QA-\\) are never sources: mention them in evidence instead`
+      )
+    )
+  }
+  // Mentioned in the evidence, an agent finding id is fine.
+  assert.ok(!found.some((f) => f.target.endsWith('#FC-003')))
 })
 
 test('citation-check: a proposed value without a verified source is an error', () => {

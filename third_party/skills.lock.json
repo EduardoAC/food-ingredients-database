@@ -169,7 +169,7 @@
         "pangenome-food"
       ],
       "license": "Apache-2.0",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "reviewed": "2027-01-01",
       "network": "none",
       "dependencies": [],
@@ -178,8 +178,8 @@
       ],
       "runtime": "node>=18",
       "files": {
-        "SKILL.md": "9b85ce6449cbc18301a3e6d4c0915101c9c3e50d423934b06c7eea2322d4f0e3",
-        "scripts/check-citations.mjs": "7b730de3b8568caadd0cb8d6679736ae0835e04a2f38379e088d8953eb4dcbe9"
+        "SKILL.md": "c2af58aa34616a64f5f5a1e9276e63e41c8168cedce4c4a1a000b4dd1b27f93c",
+        "scripts/check-citations.mjs": "f21636dde95e22f2d2c62e09ffeb4e4868584330cebe3dddbf958f8b9a4f37f6"
       }
     },
     "evidence-grading": {
@@ -268,8 +268,8 @@
     "scripts/check-workflows.mjs": "2429071dad6274d4a662c1fcd50ea4b4da51e5f3fce82df3cac4c8ba0ca848bd",
     "scripts/guard-writes.mjs": "ad0e387d4f06c61c9ea5eba1a7a4f9b4419f378024727435009d2f87741e38de",
     "scripts/route-change.mjs": "62cad0e43d14f442f07f9a864c2c634344cee1ac5e513b1ac28c42721253de76",
-    "scripts/workflow.mjs": "5ff4900ec992600beae50644c4e073bffdadd6ca545d430ccfb96b3ea35da389",
-    "workflows/AGENTS.md": "1fd0a5cac5e608ff807167cd5469a65f70c062d29840ba0997226512afcfb440",
+    "scripts/workflow.mjs": "901cec35915959574b89eaf85ef6201faf9808d0ab26eaebdd7b79149f6183f2",
+    "workflows/AGENTS.md": "c0e6d1265260b089832812bf5602f2ffb32d5e5ef1307d6b07801b8314531665",
     "workflows/workflows.json": "b58dd12bbc58b6f0cd10646b75ae92ee46adfba7e26ef2a8fc660ace25bb39ac"
   }
 }

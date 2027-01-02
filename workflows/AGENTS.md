@@ -174,9 +174,12 @@ draft (data-curator writes the source file from reference/fdc/; report draft.md)
 - **Old errors blocked the corrections** in run 1: the rashers' pre-existing DC-034 blocked
   `gates`. Since the close-out, an error the draft didn't introduce is a condition, so a
   record that needs a source (D15) can share a run with the corrections.
-- **Give every reviewer the citing rule in its prompt** (`skills/citation-check/SKILL.md`, "How
-  agents cite"). A source is a record id from the input, a repository file outside `reports/`,
-  a `DC-`/`OS-` id about the same record, or an FDC id. Files under `reports/` (the draft, the
+- **Every agent gets the citing rule in its prompt.** Since the close-out, `plan` appends
+  `CITING_RULE` (`scripts/workflow.mjs`) to every agent step's brief, and the generated
+  `/fidb-wf-*` procedures print it; citation-check gives an agent finding id used as a source
+  its own error (`skills/citation-check/SKILL.md`, "How agents cite"). A source is a record
+  id from the input, a repository file outside `reports/`, a `DC-`/`OS-` id about the same
+  record, or an FDC id. Files under `reports/` (the draft, the
   base copy, `run.json`, upstream reports) and upstream `CU-`/`FC-` ids are named in the
   evidence, never listed as sources. Reviewers can't read `reference/fdc/`, so their `fdc:`
   ids are `unverified`; only data-curator's can be verified. All three failed checks in the
