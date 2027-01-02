@@ -3,3 +3,9 @@ npm run typecheck
 npm run verify:skills
 npm run check:claude
 npm run check:workflows
+
+# The skill tests (node:test and unittest) only when data or workflow code is staged, so other
+# commits stay fast. In increment 2 a data commit broke 12 of them and only pre-push caught it.
+if git diff --cached --name-only | grep -qE '^(database/sources/|scripts/|workflows/|skills/|tests/workflows/)'; then
+  npm run test:skills
+fi

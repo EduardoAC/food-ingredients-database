@@ -32,6 +32,10 @@ Vitest, outside-in: start from a public function or CLI command and assert on wh
   the static check (`check-workflows.test.mjs`, one failing fixture per rule).
 - Run `skills/`, `evaluation/` and `workflows/` with `npm run test:skills`; vitest doesn't pick
   them up (its include is `tests/**/*.test.ts`).
+- The pre-commit hook runs `npm run test:skills` only when the staged files include anything
+  under `database/sources/`, `scripts/`, `workflows/`, `skills/` or `tests/workflows/`: a data
+  or workflow change can break those tests without touching them (increment 2's data commit
+  broke 12). Other commits skip them and stay fast; pre-push always runs them.
 - `scripts/`: the meal coverage validator. Fixtures in `fixtures/meal-coverage/` (see its README).
 
 ## Rules

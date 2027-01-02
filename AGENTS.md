@@ -76,7 +76,8 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
 
 - **pre-commit**: lint-staged on staged files (prettier, eslint --fix, `vitest related`),
   `npm run typecheck`, `npm run verify:skills`, `npm run check:claude` and
-  `npm run check:workflows`.
+  `npm run check:workflows`; plus `npm run test:skills` when the staged files include anything
+  under `database/sources/`, `scripts/`, `workflows/`, `skills/` or `tests/workflows/`.
 - **pre-push**: the full CI set on the whole repo (`lint`, `verify:skills`, `check:claude`,
   `check:workflows`, `test:skills`, `typecheck`, `test`, `build`, `check:bundle`), plus a check that `src/local/bundledShards.ts`
   matches `database/fdc`. Takes about a minute. Don't skip it with `--no-verify` unless you'll fix CI right after.
