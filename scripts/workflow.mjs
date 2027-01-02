@@ -32,6 +32,15 @@
  * against the proposals, and one reference record per food. The draft's after hash then
  * becomes the input baseline.
  *
+ * Old errors are conditions, not blockers. `start` (and `run-scripts`, for a run without one)
+ * runs each script step's skills on the base copy and records the outputs as run.baseline. The
+ * draft's DC-/OS- citations are checked against it, as the draft runs before the scripts.
+ * `gates` then blocks only on errors the change introduced: a script error whose skill, check,
+ * target and field aren't in the baseline, or an agent error on a field the diff changed (by
+ * name or nutrient number), on a record it added, or on the whole record of a record it
+ * changed. Every other error is a condition ("pre-existing error, not introduced by this
+ * change"). A run without a base copy (data-change) has no baseline: every agent error blocks.
+ *
  * `hook` (0.5 R7, D11) is generated as a frontmatter Stop hook of the agents, which Claude
  * Code runs as SubagentStop. In record mode it saves the agent's last message to its step's
  * report path, runs the same check and always exits 0. It reads no transcript.
@@ -76,6 +85,7 @@ export const REFERENCE_INPUT = 'reference/fdc/'
 export const CURATOR_OUTPUT = /^database\/sources\/[A-Za-z0-9._-]+\.json$/
 const TARGET_ID = /^(?:additional-ingredients:)?(ing_[a-z0-9_]+)$/
 const BASE_DIR = 'base'
+const BASELINE_DIR = 'baseline'
 
 /** How a script step runs each skill: `node <args>`, writing JSON to `out`. */
 export const SCRIPT_SKILLS = {
@@ -828,9 +838,79 @@ export function start(
       }
     }
   }
+  // The scripts on the base copy, so gates can tell old errors from new ones and the draft
+  // can cite ids that check can verify (the draft is checked before run-scripts runs).
+  if (drafted.length) recordBaseline(root, run, workflow)
   writeRun({ runFile: path.join(dir, 'run.json') }, run)
   fs.writeFileSync(active, `${runId}\n`)
   return run
+}
+
+/** The script steps whose one repository input has a base copy: what the baseline reruns. */
+function baselineSteps(run, workflow) {
+  return workflow.steps.filter((step) => {
+    if (step.kind !== 'script') return false
+    const repoInputs = (step.inputs ?? []).filter(
+      (input) => !isStepRef(workflow, input)
+    )
+    return repoInputs.length === 1 && run.baseCopy?.[repoInputs[0]]
+  })
+}
+
+/**
+ * Runs each script step's skills on the base copy of its input and records the outputs in
+ * run.baseline, under reports/runs/<id>/baseline/<step>/<skill>.json.
+ */
+function recordBaseline(root, run, workflow) {
+  const steps = baselineSteps(run, workflow)
+  if (!steps.length) return
+  const failures = []
+  const outputs = {}
+  for (const step of steps) {
+    const input = (step.inputs ?? []).find((item) => !isStepRef(workflow, item))
+    const base = baseCopyPath(root, run, input)
+    if (!base) {
+      failures.push(`the base copy of ${input} changed since start`)
+      continue
+    }
+    const relativeBase = run.baseCopy[input].path
+    for (const skill of step.skills ?? []) {
+      if (!SCRIPT_SKILLS[skill]) {
+        failures.push(`${skill}: not a script skill`)
+        continue
+      }
+      const out = `${RUNS_DIR}/${run.runId}/${BASELINE_DIR}/${step.id}/${skill}.json`
+      fs.mkdirSync(path.dirname(path.join(root, out)), { recursive: true })
+      const result = spawnSync(
+        process.execPath,
+        SCRIPT_SKILLS[skill](relativeBase, out),
+        { cwd: root, encoding: 'utf-8' }
+      )
+      if (result.status !== 0) {
+        failures.push(`${skill} on the base copy exited ${result.status}`)
+        continue
+      }
+      outputs[out] = sha256File(path.join(root, out))
+    }
+  }
+  run.baseline = {
+    status: failures.length ? 'failed' : 'done',
+    ...(failures.length ? { reason: failures.join('; ') } : {}),
+    of: Object.fromEntries(
+      Object.entries(run.baseCopy).map(([file, entry]) => [file, entry.sha256])
+    ),
+    outputHashes: outputs
+  }
+}
+
+/** Why the recorded baseline can't be used: null when it is done and its outputs unchanged. */
+function baselineProblem(root, run) {
+  if (!run.baseline) return 'no baseline recorded'
+  if (run.baseline.status !== 'done')
+    return `the baseline failed: ${run.baseline.reason ?? 'unknown'}`
+  if (changedOutputs(root, run.baseline).length)
+    return 'the baseline outputs changed since start'
+  return null
 }
 
 /** The base copy a route step and the diff check compare against; null if it was altered. */
@@ -889,6 +969,9 @@ export function runScripts(root, runArg) {
   const workflow = findWorkflow(root, run.workflow.id)
   const changed = changedInputs(root, run)
   const results = []
+  // `start` records the baseline; a run without one (started by an older runner) gets it now.
+  if (!run.baseline && baselineSteps(run, workflow).length)
+    recordBaseline(root, run, workflow)
   for (const step of run.steps) {
     if (step.kind !== 'script' && step.kind !== 'route') continue
     if (step.status === 'skipped') continue
@@ -952,6 +1035,119 @@ function scriptStepOutputs(run) {
     .filter((step) => step.kind === 'script')
     .flatMap((step) => Object.keys(step.outputHashes ?? {}))
 }
+
+function baselineOutputs(run) {
+  return run.baseline?.status === 'done'
+    ? Object.keys(run.baseline.outputHashes ?? {})
+    : []
+}
+
+/** The script output a baseline file stands for: same step and skill, in the run folder. */
+function baselineKey(file) {
+  const parts = file.split('/')
+  return parts.slice(-2).join('/')
+}
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf-8'))
+
+/** What makes two script errors the same error: skill, check, target and field. */
+const errorKey = (skill, finding) =>
+  [
+    skill,
+    finding?.category ?? '',
+    String(finding?.target ?? ''),
+    String(finding?.field ?? '')
+  ].join('\u0000')
+
+/**
+ * Script errors in the run's outputs, split into introduced (not in the baseline) and
+ * pre-existing. Each item: { step, id, target, field }.
+ */
+export function scriptErrors(root, run) {
+  const known = new Set()
+  for (const file of baselineOutputs(run)) {
+    const [stepId, name] = baselineKey(file).split('/')
+    const skill = path.basename(name, '.json')
+    for (const finding of readJson(path.join(root, file)).findings ?? []) {
+      if (finding?.severity === 'error')
+        known.add(`${stepId}\u0000${errorKey(skill, finding)}`)
+    }
+  }
+  const introduced = []
+  const preExisting = []
+  for (const step of run.steps) {
+    if (step.kind !== 'script' || step.status !== 'done') continue
+    for (const file of Object.keys(step.outputHashes ?? {})) {
+      const skill = path.basename(file, '.json')
+      for (const finding of readJson(path.join(root, file)).findings ?? []) {
+        if (finding?.severity !== 'error') continue
+        const item = {
+          step: step.id,
+          id: finding.id,
+          target: String(finding.target ?? ''),
+          field: String(finding.field ?? '')
+        }
+        if (known.has(`${step.id}\u0000${errorKey(skill, finding)}`))
+          preExisting.push(item)
+        else introduced.push(item)
+      }
+    }
+  }
+  return { introduced, preExisting }
+}
+
+const fullTarget = (value) => {
+  const text = String(value ?? '').trim()
+  const match = TARGET_ID.exec(text)
+  return match ? `additional-ingredients:${match[1]}` : text
+}
+
+/**
+ * What a drafted run changed, from each base copy against the file now: the fields changed
+ * per record and the records added. null when the run has no base copy or one was altered.
+ */
+export function draftChanges(root, run) {
+  const files = Object.keys(run.baseCopy ?? {})
+  if (!files.length) return null
+  const fields = new Map()
+  const added = new Set()
+  for (const file of files) {
+    const base = baseCopyPath(root, run, file)
+    if (!base) return null
+    const diff = diffSource(
+      readJson(base),
+      readJson(path.join(root, file)),
+      path.basename(file, '.json')
+    )
+    for (const change of [...diff.numeric, ...diff.other]) {
+      if (change.field === 'record' && change.before === false) {
+        added.add(change.target)
+        continue
+      }
+      if (!fields.has(change.target)) fields.set(change.target, new Set())
+      fields.get(change.target).add(change.field)
+    }
+  }
+  return { fields, added }
+}
+
+/**
+ * True when an agent finding is about something the change made: a record it added, a field
+ * it changed (by field name or nutrient number), or the whole record (`record`) of a record
+ * whose values it changed.
+ */
+export function introducedByChange(changes, finding) {
+  const target = fullTarget(finding?.target)
+  if (changes.added.has(target)) return true
+  const changed = changes.fields.get(target)
+  if (!changed) return false
+  const field = String(finding?.field ?? '').trim()
+  if (field === 'record') return true
+  return [...changed].some((item) => namesFor(item).has(field))
+}
+
+const preExistingCondition = (stepId, item) =>
+  `${stepId}: pre-existing error, not introduced by this change: ${item.id} on ${item.target}.${item.field}`
 
 // ----------------------------------------------------------------- value check (R12)
 
@@ -1505,9 +1701,14 @@ export function evaluateReport(root, run, step, definition, text) {
       problems.push(...contractProblems(report, run, step))
     }
     const repoInputs = step.inputs.filter((input) => input in run.inputs)
-    const findingFiles = scriptStepOutputs(run).map((file) =>
-      path.join(root, file)
-    )
+    // A draft is checked before run-scripts: its DC-/OS- ids are the baseline's.
+    const findingFiles = (
+      drafts.length ? baselineOutputs(run) : scriptStepOutputs(run)
+    ).map((file) => path.join(root, file))
+    if (drafts.length && run.baseline) {
+      const problem = baselineProblem(root, run)
+      if (problem) problems.push(problem)
+    }
     const storeIds = store ? new Set(store.records.keys()) : null
     fdcCited = citedFdcIds(report, storeIds)
     const findings = checkReport(report, step.id, {
@@ -1890,6 +2091,15 @@ export function gates(root, runArg) {
       blocking.push(`completion hook: unverified stop (${event.reason})`)
     }
   }
+  // With a baseline (a drafted run), only errors the change introduced block; the rest are
+  // conditions. Without one (data-change), every agent error blocks, as before.
+  const drafted = Boolean(run.baseCopy)
+  const baselineExpected = drafted && baselineSteps(run, workflow).length > 0
+  const baselineIssue = baselineExpected ? baselineProblem(root, run) : null
+  if (baselineIssue) blocking.push(`baseline: ${baselineIssue}`)
+  const changes = drafted ? draftChanges(root, run) : null
+  if (drafted && !changes)
+    blocking.push('the base copy is missing or changed since start')
   let gateStep = null
   for (const step of run.steps) {
     if (step.kind === 'gate') {
@@ -1902,6 +2112,14 @@ export function gates(root, runArg) {
       if (step.status !== 'done') blocking.push(`${step.id} is ${step.status}`)
       else if (changedOutputs(root, step).length) {
         blocking.push(`script outputs of ${step.id} changed since run-scripts`)
+      } else if (baselineExpected && !baselineIssue) {
+        const { introduced, preExisting } = scriptErrors(root, run)
+        for (const item of introduced.filter((one) => one.step === step.id))
+          blocking.push(
+            `${step.id}: error introduced by this change: ${item.id} on ${item.target}.${item.field}`
+          )
+        for (const item of preExisting.filter((one) => one.step === step.id))
+          conditions.push(preExistingCondition(step.id, item))
       }
     } else if (step.kind === 'agent') {
       if (step.status === 'skipped') continue
@@ -1921,7 +2139,35 @@ export function gates(root, runArg) {
       }
       const errors = step.check.summary?.errors ?? 0
       const warnings = step.check.summary?.warnings ?? 0
-      if (errors) blocking.push(`${step.id}: ${errors} open domain error(s)`)
+      if (changes) {
+        // The report is the one check hashed, so its findings are the ones check saw.
+        let listed = []
+        try {
+          const report = extractReport(fs.readFileSync(reportFile, 'utf-8'))
+          listed = (Array.isArray(report.findings) ? report.findings : [])
+            .filter((finding) => finding?.severity === 'error')
+            .map((finding) => ({
+              id: String(finding.id ?? '?'),
+              target: fullTarget(finding.target),
+              field: String(finding.field ?? ''),
+              introduced: introducedByChange(changes, finding)
+            }))
+        } catch {
+          blocking.push(`${step.id}: the report can't be read again`)
+        }
+        for (const item of listed) {
+          if (item.introduced)
+            blocking.push(
+              `${step.id}: error introduced by this change: ${item.id} on ${item.target}.${item.field}`
+            )
+          else conditions.push(preExistingCondition(step.id, item))
+        }
+        if (errors > listed.length)
+          blocking.push(
+            `${step.id}: the summary counts ${errors} error(s), the findings list ${listed.length}`
+          )
+      } else if (errors)
+        blocking.push(`${step.id}: ${errors} open domain error(s)`)
       if (warnings) conditions.push(`${step.id}: ${warnings} domain warning(s)`)
       if (step.check.citation.warnings) {
         conditions.push(
@@ -1970,6 +2216,8 @@ export function gates(root, runArg) {
     if (verdict === 'blocked') gateStep.reason = blocking[0]
     else delete gateStep.reason
     gateStep.verdict = verdict
+    gateStep.blocking = blocking
+    gateStep.conditions = conditions
     const out = path.join(
       location.dir,
       path.basename(gateStep.output ?? 'gates.json')
@@ -2067,6 +2315,18 @@ function formatStatus(run) {
   for (const step of run.steps) {
     lines.push(
       `  ${step.id.padEnd(22)} ${step.status.padEnd(8)}${step.reason ? ` ${step.reason}` : ''}`
+    )
+    if (step.kind === 'gate' && step.verdict) {
+      lines.push(`    verdict: ${step.verdict}`)
+      for (const reason of step.blocking ?? [])
+        lines.push(`    blocked: ${reason}`)
+      for (const condition of step.conditions ?? [])
+        lines.push(`    condition: ${condition}`)
+    }
+  }
+  if (run.baseline) {
+    lines.push(
+      `  baseline: ${run.baseline.status}${run.baseline.reason ? ` ${run.baseline.reason}` : ''}`
     )
   }
   return lines.map((line) => line.trimEnd()).join('\n')

@@ -17,7 +17,7 @@ metadata:
 
 # /fidb-wf-data-fix
 
-Run the `data-fix` workflow (1.0.0) from `workflows/workflows.json`, as `workflows/AGENTS.md` describes. You orchestrate: the agents judge, and `scripts/workflow.mjs` checks every report and decides the gates. Work from the repository root, in the default permission mode.
+Run the `data-fix` workflow (1.0.1) from `workflows/workflows.json`, as `workflows/AGENTS.md` describes. You orchestrate: the agents judge, and `scripts/workflow.mjs` checks every report and decides the gates. Work from the repository root, in the default permission mode.
 
 - You never edit `database/sources/` yourself. Only the `draft` step (data-curator) does.
 - Only `plan`, `status`, `check` and `gates` run without a prompt. `start`, `run-scripts`, `reference-status`, `confirm` and `finish` ask first, and so does anything else.

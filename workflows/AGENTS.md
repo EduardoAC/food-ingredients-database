@@ -152,15 +152,28 @@ draft (data-curator writes the source file from reference/fdc/; report draft.md)
 - `check <id> draft reports/runs/<id>/draft.md` runs the value check below, then makes the
   draft's hash the baseline, so any later edit still fails `gates`. The draft can't be
   checked again once a later step ran: start a new run.
+- `start` also runs the script steps' skills on the base copy and records the outputs in
+  `run.json` as the `baseline` (`reports/runs/<id>/baseline/<step>/<skill>.json`). The draft
+  is checked before `run-scripts`, so its `DC-`/`OS-` citations are checked against the
+  baseline. Script ids are positional and move once the file changes, so the draft cites the
+  baseline's ids, not those of its own script runs.
 - `gates` is `ready` only if the draft's value check passed; its warnings become conditions.
+- **Old errors are conditions, not blockers.** `gates` blocks only on errors the draft
+  introduced: a script error whose skill, check, target and field aren't in the baseline, or
+  an agent error on a field the draft changed (by name or nutrient number), on a record it
+  added, or on the whole record (`record`) of a record whose values it changed. Every other
+  error is a condition, listed in `gates.json` and in `status` as
+  `pre-existing error, not introduced by this change: <id> on <target>.<field>`, after the
+  step id. `data-change` has no base copy, so no baseline: there, every agent error still
+  blocks.
 - In Claude Code, `/fidb-wf-data-fix ing_a,ing_b` runs this procedure up to the gates verdict
   (`integrations/claude-code/AGENTS.md`).
 
 ### Lessons from the first runs (Jan 2027)
 
-- **Pick targets that can pass.** Every open domain error blocks `gates`, including one that
-  was there before the fix. A record that needs a source (D15) can be checked in its own run,
-  but in the same run as the corrections its old error blocks them.
+- **Old errors blocked the corrections** in run 1: the rashers' pre-existing DC-034 blocked
+  `gates`. Since the close-out, an error the draft didn't introduce is a condition, so a
+  record that needs a source (D15) can share a run with the corrections.
 - **Give every reviewer the citing rule in its prompt** (`skills/citation-check/SKILL.md`, "How
   agents cite"). A source is a record id from the input, a repository file outside `reports/`,
   a `DC-`/`OS-` id about the same record, or an FDC id. Files under `reports/` (the draft, the
