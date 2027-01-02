@@ -53,7 +53,9 @@ paths are checked against the files there. The exit code is 1 when any error is 
 
 A source is `verified` only if it was read in this run. Knowledge from memory is not a source:
 it goes in `evidence`, marked "from memory", never sets a value and caps the finding at
-`info`. Files under `reports/` are run outputs, not sources: cite their finding ids.
+`info`. Files under `reports/` are run outputs, not sources: cite their finding ids. Agent
+finding ids (`CU-`, `FC-`, `NS-`, `DT-`, `FS-`, `QA-`) are not sources either: mention them in
+`evidence`.
 
 ## What it checks
 
@@ -71,6 +73,8 @@ it goes in `evidence`, marked "from memory", never sets a value and caps the fin
 - Every finding has something checkable: a source with an id or URL, or a cited script
   finding id. An empty `sources` list with no finding id is an error.
 - A source under `reports/` is an error: cite the script finding ids instead.
+- A source whose id is an agent finding id (`CU-`, `FC-`, `NS-`, `DT-`, `FS-`, `QA-`) is an
+  error with its own message: mention it in `evidence` instead.
 - A report that claims web access (`capabilities.webAccess: true`) is an error: agents have no
   network access by project policy, so the claim is not trusted and sources are judged as if
   the run were offline.

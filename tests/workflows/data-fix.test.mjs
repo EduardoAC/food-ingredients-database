@@ -5,7 +5,7 @@
 // so its number formatting is kept as data-curator's Edit calls keep it.
 //
 // The draft reports below are built in the test, not captured from a run: they exercise the
-// runner's rules one at a time. A real data-curator 0.2.0 report comes from the first real
+// runner's rules one at a time. A real data-curator report comes from the first real
 // data-fix run.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -107,12 +107,21 @@ const literals = (values) =>
     Object.entries(values).map(([field, [, , literal]]) => [field, literal])
   )
 
-/** The complete, correct draft of the three targets. */
-function draftText(baseText) {
+/** updatedAt as data-curator sets it on a record whose values change (fix 4). */
+const stamp = (at) => (at ? { updatedAt: JSON.stringify(at) } : {})
+
+/** The run's start time, which the draft writes as updatedAt. */
+const startOf = (copy, id) => copy.readRun(id).startedAt
+
+/** The complete, correct draft of the three targets; `at` is the run's start time. */
+function draftText(baseText, at = null) {
   return setFields(
-    setFields(baseText, 'ing_chickpeas', literals(CHICKPEA_VALUES)),
+    setFields(baseText, 'ing_chickpeas', {
+      ...literals(CHICKPEA_VALUES),
+      ...stamp(at)
+    }),
     'ing_hummus',
-    literals(HUMMUS_VALUES)
+    { ...literals(HUMMUS_VALUES), ...stamp(at) }
   )
 }
 
@@ -127,12 +136,12 @@ const proposalsFor = (target, values, source) =>
     derivation: 'copied'
   }))
 
-/** A data-curator 0.2.0 report for the correct draft; `edit` changes it per case. */
+/** A data-curator 0.2.1 report for the correct draft; `edit` changes it per case. */
 function draftReport(runId, edit = (report) => report) {
   const verified = (name, id) => ({ name, id, verification: 'verified' })
   const report = {
     agent: 'data-curator',
-    promptVersion: '0.2.0',
+    promptVersion: '0.2.1',
     scope: `${CHICKPEAS}, ${HUMMUS}, ${RASHERS}`,
     capabilities: { fileAccess: true, codeExecution: true, webAccess: false },
     workflow: { id: 'data-fix', runId, step: 'draft' },
@@ -237,14 +246,15 @@ function draftReport(runId, edit = (report) => report) {
   return `# data-curator draft\n\n\`\`\`json\n${JSON.stringify(edited, null, 2)}\n\`\`\`\n`
 }
 
-function started(copy) {
+function started(copy, ...extra) {
   const result = copy.run(
     'start',
     'data-fix',
     '--base',
     'bf3561b',
     '--targets',
-    TARGETS
+    TARGETS,
+    ...extra
   )
   assert.equal(result.status, 0, result.stderr)
   return result.stdout.trim()
@@ -352,7 +362,7 @@ test('a correct draft passes R12, becomes the baseline, and route decides the fl
     const result = checkDraft(
       copy,
       id,
-      draftText(copy.baseText),
+      draftText(copy.baseText, startOf(copy, id)),
       draftReport(id)
     )
     assert.equal(result.status, 0, result.stdout + result.stderr)
@@ -523,7 +533,7 @@ for (const [name, source, edit, message] of FAILURES) {
       const result = checkDraft(
         copy,
         id,
-        source(draftText(copy.baseText)),
+        source(draftText(copy.baseText, startOf(copy, id))),
         draftReport(id, edit)
       )
       assert.equal(result.status, 1, result.stdout)
@@ -546,7 +556,7 @@ test('the contract v2 check names the missing inputs and skills', () => {
     const result = checkDraft(
       copy,
       id,
-      draftText(copy.baseText),
+      draftText(copy.baseText, startOf(copy, id)),
       draftReport(id, (report) => {
         report.skillRuns = ['composition-checks']
         report.inputs = [SOURCE]
@@ -567,7 +577,7 @@ test('mixing sources in a record is a warning and a gate condition unless a find
     const result = checkDraft(
       copy,
       id,
-      draftText(copy.baseText),
+      draftText(copy.baseText, startOf(copy, id)),
       draftReport(id, (report) => {
         report.findings = report.findings.filter(
           (finding) => finding.id !== 'CU-003'
@@ -592,7 +602,7 @@ test('the draft cannot be checked again after later steps ran, and its base copy
   const copy = makeCopy()
   try {
     const id = started(copy)
-    const text = draftText(copy.baseText)
+    const text = draftText(copy.baseText, startOf(copy, id))
     assert.equal(checkDraft(copy, id, text, draftReport(id)).status, 0)
     assert.equal(copy.run('run-scripts', id).status, 0)
     const again = checkDraft(copy, id, text, draftReport(id))
@@ -612,7 +622,7 @@ test('the draft cannot be checked again after later steps ran, and its base copy
     const result = checkDraft(
       tampered,
       id,
-      draftText(tampered.baseText),
+      draftText(tampered.baseText, startOf(tampered, id)),
       draftReport(id)
     )
     assert.equal(result.status, 1)
@@ -654,6 +664,543 @@ test('plan data-fix without flags shows the deferred steps; with flags it previe
       'skipped'
     )
     assert.equal(copy.run('plan', 'data-change').status, 2)
+  } finally {
+    copy.cleanup()
+  }
+})
+
+// ------------------------------------------------ baseline: old errors are conditions
+
+/** A reviewer report (contract v2) for one step of the run, with the given findings. */
+function reviewReport(copy, id, stepId, findings) {
+  const step = stepOf(copy.readRun(id), stepId)
+  const count = (severity) =>
+    findings.filter((finding) => finding.severity === severity).length
+  const report = {
+    agent: step.agent,
+    promptVersion: '0.2.0',
+    scope: `${CHICKPEAS}, ${HUMMUS}, ${RASHERS}`,
+    capabilities: { fileAccess: true, codeExecution: true, webAccess: false },
+    workflow: { id: 'data-fix', runId: id, step: stepId },
+    inputs: step.inputs,
+    skillRuns: step.skills,
+    summary: {
+      errors: count('error'),
+      warnings: count('warning'),
+      info: count('info'),
+      verdict: count('error') ? 'fail' : 'pass'
+    },
+    findings,
+    openQuestions: []
+  }
+  return `# ${step.agent}\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`
+}
+
+const finding = (id, target, field, severity, sources, evidence) => ({
+  id,
+  target,
+  field,
+  severity,
+  category: 'review',
+  observed: null,
+  expected: null,
+  evidence,
+  sources,
+  recommendation: 'Review at source.',
+  confidence: 'medium',
+  handoff: null
+})
+
+const inputRecord = (target) => ({
+  name: SOURCE,
+  id: target,
+  verification: 'verified'
+})
+
+/** The id a script output gives the error of one check on one target and field. */
+function scriptErrorId(copy, file, target, field) {
+  const doc = JSON.parse(fs.readFileSync(path.join(copy.dir, file), 'utf-8'))
+  const hit = doc.findings.find(
+    (item) =>
+      item.severity === 'error' &&
+      item.target === target &&
+      item.field === field
+  )
+  assert.ok(hit, `${file} has no error on ${target} ${field}`)
+  return hit.id
+}
+
+/** start, a draft whose rashers finding cites the baseline's DC id, then run-scripts. */
+function draftedRun(copy, { draft = draftText, report = (r) => r } = {}) {
+  const id = started(copy)
+  const baselineFile = `reports/runs/${id}/baseline/run-scripts/composition-checks.json`
+  const baselineId = scriptErrorId(copy, baselineFile, RASHERS, '205')
+  const checked = checkDraft(
+    copy,
+    id,
+    draft(copy.baseText, startOf(copy, id)),
+    draftReport(id, (built) => {
+      built.findings.find((item) => item.id === 'CU-005').evidence +=
+        ` composition-checks on the base copy flags its carbohydrate convention (${baselineId}).`
+      return report(built) ?? built
+    })
+  )
+  const scripts = checked.status === 0 ? copy.run('run-scripts', id) : null
+  return { id, baselineId, checked, scripts }
+}
+
+test('start records a baseline from the base copy, and the draft can cite its ids', () => {
+  const copy = makeCopy()
+  try {
+    const { id, baselineId, checked, scripts } = draftedRun(copy)
+    assert.equal(checked.status, 0, checked.stdout + checked.stderr)
+    assert.equal(scripts.status, 0, scripts.stdout + scripts.stderr)
+    const run = copy.readRun(id)
+    assert.equal(run.baseline.status, 'done')
+    assert.equal(run.baseline.of[SOURCE], run.baseCopy[SOURCE].sha256)
+    assert.deepEqual(Object.keys(run.baseline.outputHashes).sort(), [
+      `reports/runs/${id}/baseline/run-scripts/composition-checks.json`,
+      `reports/runs/${id}/baseline/run-scripts/outlier-screen.json`
+    ])
+    // The cited baseline id is checked, so the old "can't be checked" warning is gone.
+    const draft = stepOf(run, 'draft')
+    assert.equal(draft.check.citation.errors, 0)
+    assert.ok(
+      !draft.check.citation.findings.some((item) =>
+        /can't be checked/.test(item.evidence)
+      ),
+      JSON.stringify(draft.check.citation.findings)
+    )
+    assert.match(baselineId, /^DC-\d{3}$/)
+    assert.match(copy.run('status', id).stdout, /baseline: done/)
+  } finally {
+    copy.cleanup()
+  }
+})
+
+test('a draft citing an id in neither the baseline nor the run fails its check', () => {
+  const copy = makeCopy()
+  try {
+    const { checked } = draftedRun(copy, {
+      report: (built) => {
+        built.findings.find((item) => item.id === 'CU-005').evidence +=
+          ' See DC-999.'
+      }
+    })
+    assert.equal(checked.status, 1, checked.stdout)
+    assert.match(checked.stdout, /citation check: 1 error/)
+    assert.match(
+      checked.stdout,
+      /Cites DC-999, which is not in the given script outputs/
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
+
+test('run 1 scenario: the pre-existing rashers error (DC-034 in run 1) is a condition, not a block', () => {
+  const copy = makeCopy()
+  try {
+    const { id, baselineId, scripts } = draftedRun(copy)
+    assert.equal(scripts.status, 0, scripts.stdout + scripts.stderr)
+    const runId = scriptErrorId(
+      copy,
+      `reports/runs/${id}/scripts/composition-checks.json`,
+      RASHERS,
+      '205'
+    )
+    // Ids are positional: the draft removed earlier findings, so the rashers error moved
+    // (to DC-034 in run 1). Gates match it to the baseline by check, target and field.
+    assert.notEqual(runId, baselineId)
+    const cite = (text) => `${text} (${runId}).`
+    const reviews = {
+      'food-chemist': [
+        finding(
+          'FC-001',
+          RASHERS,
+          '205',
+          'error',
+          [inputRecord(RASHERS)],
+          cite('Fibre exceeds carbohydrate by difference')
+        ),
+        finding(
+          'FC-002',
+          CHICKPEAS,
+          'record',
+          'info',
+          [inputRecord(CHICKPEAS)],
+          'The corrected values match the value check in run.json.'
+        )
+      ],
+      'nutrition-scientist': [
+        finding(
+          'NS-001',
+          RASHERS,
+          '205',
+          'error',
+          [inputRecord(RASHERS)],
+          cite('Carbohydrate looks like available carbohydrate')
+        )
+      ]
+    }
+    for (const [stepId, findings] of Object.entries(reviews)) {
+      const report = `reports/runs/${id}/${stepId}.md`
+      fs.writeFileSync(
+        path.join(copy.dir, report),
+        reviewReport(copy, id, stepId, findings)
+      )
+      const result = copy.run('check', id, stepId, report)
+      assert.equal(result.status, 0, result.stdout + result.stderr)
+    }
+    const gated = copy.run('gates', id)
+    assert.equal(gated.status, 0, gated.stdout)
+    assert.match(gated.stdout, /gates: ready_with_conditions/)
+    const pre = (step, fid) =>
+      `${step}: pre-existing error, not introduced by this change: ${fid} on ${RASHERS}.205`
+    const gatesFile = JSON.parse(
+      fs.readFileSync(
+        path.join(copy.dir, 'reports/runs', id, 'gates.json'),
+        'utf-8'
+      )
+    )
+    assert.deepEqual(gatesFile.blocking, [])
+    for (const condition of [
+      pre('run-scripts', runId),
+      pre('food-chemist', 'FC-001'),
+      pre('nutrition-scientist', 'NS-001')
+    ]) {
+      assert.ok(gatesFile.conditions.includes(condition), condition)
+      assert.ok(gated.stdout.includes(`condition: ${condition}`), condition)
+    }
+    const status = copy.run('status', id).stdout
+    assert.match(status, /verdict: ready_with_conditions/)
+    assert.ok(status.includes(`condition: ${pre('run-scripts', runId)}`))
+  } finally {
+    copy.cleanup()
+  }
+})
+
+test('a script error the draft introduces still blocks', () => {
+  const copy = makeCopy()
+  try {
+    // A store whose chickpeas fibre (30 g) exceeds their carbohydrate (22.5 g): copying it
+    // passes the value check and gives a convention error the base copy doesn't have.
+    const shard = path.join(copy.dir, STORE, 'shards/0000.json')
+    const foods = JSON.parse(fs.readFileSync(shard, 'utf-8'))
+    foods[0].foodNutrients.find((item) => item.number === '291').amount = 30
+    fs.writeFileSync(shard, JSON.stringify(foods, null, 2))
+    const values = {
+      ...CHICKPEA_VALUES,
+      fiberPer100g: ['291', 'g', '30.0', 30]
+    }
+    const { id, checked, scripts } = draftedRun(copy, {
+      draft: (text, at) =>
+        setFields(
+          setFields(text, 'ing_chickpeas', {
+            ...literals(values),
+            ...stamp(at)
+          }),
+          'ing_hummus',
+          { ...literals(HUMMUS_VALUES), ...stamp(at) }
+        ),
+      report: (built) => {
+        built.proposedValues = [
+          ...proposalsFor(CHICKPEAS, values, 'fdc:9000001'),
+          ...proposalsFor(HUMMUS, HUMMUS_VALUES, 'fdc:9000002')
+        ]
+      }
+    })
+    assert.equal(checked.status, 0, checked.stdout + checked.stderr)
+    assert.equal(scripts.status, 0, scripts.stdout + scripts.stderr)
+    const introduced = scriptErrorId(
+      copy,
+      `reports/runs/${id}/scripts/composition-checks.json`,
+      CHICKPEAS,
+      '205'
+    )
+    const gated = copy.run('gates', id)
+    assert.equal(gated.status, 1)
+    assert.ok(
+      gated.stdout.includes(
+        `blocked: run-scripts: error introduced by this change: ${introduced} on ${CHICKPEAS}.205`
+      ),
+      gated.stdout
+    )
+    // The rashers error is still only a condition.
+    assert.match(
+      gated.stdout,
+      /condition: run-scripts: pre-existing error, not introduced by this change: DC-\d+ on additional-ingredients:ing_vegan_rashers\.205/
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
+
+test('an agent error on a changed value blocks; one on an unchanged field is a condition', () => {
+  const copy = makeCopy()
+  try {
+    const { id, scripts } = draftedRun(copy)
+    assert.equal(scripts.status, 0, scripts.stdout + scripts.stderr)
+    const report = `reports/runs/${id}/food-chemist.md`
+    fs.writeFileSync(
+      path.join(copy.dir, report),
+      reviewReport(copy, id, 'food-chemist', [
+        finding(
+          'FC-001',
+          CHICKPEAS,
+          'carbsPer100g',
+          'error',
+          [inputRecord(CHICKPEAS)],
+          'The new carbohydrate value is the wrong state.'
+        ),
+        finding(
+          'FC-002',
+          CHICKPEAS,
+          '205',
+          'error',
+          [inputRecord(CHICKPEAS)],
+          'Carbohydrate again, by nutrient number.'
+        ),
+        finding(
+          'FC-003',
+          CHICKPEAS,
+          'name',
+          'error',
+          [inputRecord(CHICKPEAS)],
+          'The name does not give the state.'
+        )
+      ])
+    )
+    assert.equal(copy.run('check', id, 'food-chemist', report).status, 0)
+    const gated = copy.run('gates', id)
+    assert.equal(gated.status, 1)
+    for (const [fid, field] of [
+      ['FC-001', 'carbsPer100g'],
+      ['FC-002', '205']
+    ]) {
+      assert.ok(
+        gated.stdout.includes(
+          `blocked: food-chemist: error introduced by this change: ${fid} on ${CHICKPEAS}.${field}`
+        ),
+        gated.stdout
+      )
+    }
+    assert.ok(
+      gated.stdout.includes(
+        `condition: food-chemist: pre-existing error, not introduced by this change: FC-003 on ${CHICKPEAS}.name`
+      ),
+      gated.stdout
+    )
+    assert.doesNotMatch(gated.stdout, /open domain error/)
+  } finally {
+    copy.cleanup()
+  }
+})
+
+// ------------------------------------------------- updatedAt on changed records (fix 4)
+
+test('updatedAt set to the run start on each changed record passes, with no warning', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy)
+    const at = startOf(copy, id)
+    const result = checkDraft(
+      copy,
+      id,
+      draftText(copy.baseText, at),
+      draftReport(id)
+    )
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    const draft = stepOf(copy.readRun(id), 'draft')
+    assert.deepEqual(draft.check.valueCheck.warnings, [])
+    const after = JSON.parse(
+      fs.readFileSync(path.join(copy.dir, SOURCE), 'utf-8')
+    )
+    const stampOf = (ingredientId) =>
+      after.ingredients.find((item) => item.id === ingredientId).updatedAt
+    assert.equal(stampOf('ing_chickpeas'), at)
+    assert.equal(stampOf('ing_hummus'), at)
+    assert.equal(stampOf('ing_vegan_rashers'), '2026-01-04T00:00:00+00:00')
+  } finally {
+    copy.cleanup()
+  }
+})
+
+const UPDATED_AT_FAILURES = [
+  [
+    'a time that is not the run start',
+    () => {},
+    (text, at) =>
+      setFields(draftText(text, at), 'ing_chickpeas', {
+        updatedAt: JSON.stringify('2027-01-01T12:00:00Z')
+      }),
+    /ing_chickpeas updatedAt: 2027-01-01T12:00:00Z is not the run's start time/
+  ],
+  [
+    'a record whose values did not change',
+    () => {},
+    (text, at) =>
+      setFields(draftText(text, at), 'ing_vegan_rashers', stamp(at)),
+    /ing_vegan_rashers updatedAt: changed on a record whose values did not change/
+  ],
+  [
+    'a time moved backwards',
+    // The record's old updatedAt is later than the run, so the run's start moves it back.
+    (copy) =>
+      fs.writeFileSync(
+        path.join(copy.dir, SOURCE),
+        setFields(copy.baseText, 'ing_chickpeas', {
+          updatedAt: JSON.stringify('2099-01-01T00:00:00+00:00')
+        })
+      ),
+    (text, at) => draftText(text, at),
+    /ing_chickpeas updatedAt: .* is not later than the old value 2099-01-01T00:00:00\+00:00/
+  ]
+]
+
+for (const [name, prepare, draft, message] of UPDATED_AT_FAILURES) {
+  test(`check fails the draft: updatedAt on ${name}`, () => {
+    const copy = makeCopy()
+    try {
+      prepare(copy)
+      const base = fs.readFileSync(path.join(copy.dir, SOURCE), 'utf-8')
+      const id = started(copy)
+      const result = checkDraft(
+        copy,
+        id,
+        draft(base, startOf(copy, id)),
+        draftReport(id)
+      )
+      assert.equal(result.status, 1, result.stdout)
+      assert.match(result.stdout, message)
+    } finally {
+      copy.cleanup()
+    }
+  })
+}
+
+test('a changed record left with its old updatedAt is a warning and a gate condition', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy)
+    const result = checkDraft(
+      copy,
+      id,
+      draftText(copy.baseText),
+      draftReport(id)
+    )
+    assert.equal(result.status, 0, result.stdout)
+    const warnings = stepOf(copy.readRun(id), 'draft').check.valueCheck.warnings
+    assert.deepEqual(
+      warnings.filter((item) => /updatedAt/.test(item)).length,
+      2,
+      JSON.stringify(warnings)
+    )
+    assert.match(
+      copy.run('gates', id).stdout,
+      /condition: draft: additional-ingredients:ing_chickpeas updatedAt: its values changed but updatedAt still says "2026-01-04T00:00:00\+00:00"/
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
+
+// ------------------------------------------- --restamp: a stamp without a value change
+
+test('start --restamp records the named targets, and refuses a record that is not a target', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy, '--restamp', 'ing_vegan_rashers')
+    assert.deepEqual(copy.readRun(id).restamp, [RASHERS])
+  } finally {
+    copy.cleanup()
+  }
+  const other = makeCopy()
+  try {
+    const result = other.run(
+      'start',
+      'data-fix',
+      '--base',
+      'bf3561b',
+      '--targets',
+      'ing_chickpeas',
+      '--restamp',
+      'ing_hummus'
+    )
+    assert.equal(result.status, 2, result.stdout)
+    assert.match(
+      result.stderr,
+      /--restamp: additional-ingredients:ing_hummus is not a target of this run/
+    )
+  } finally {
+    other.cleanup()
+  }
+})
+
+test('a record named in --restamp may take the run start as updatedAt with no value change', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy, '--restamp', 'ing_vegan_rashers')
+    const at = startOf(copy, id)
+    const result = checkDraft(
+      copy,
+      id,
+      setFields(draftText(copy.baseText, at), 'ing_vegan_rashers', stamp(at)),
+      draftReport(id)
+    )
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    assert.deepEqual(
+      stepOf(copy.readRun(id), 'draft').check.valueCheck.warnings,
+      []
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
+
+test('--restamp keeps the other updatedAt rules: the run start only, and never backwards', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy, '--restamp', 'ing_vegan_rashers')
+    const result = checkDraft(
+      copy,
+      id,
+      setFields(
+        draftText(copy.baseText, startOf(copy, id)),
+        'ing_vegan_rashers',
+        {
+          updatedAt: JSON.stringify('2027-01-01T12:00:00Z')
+        }
+      ),
+      draftReport(id)
+    )
+    assert.equal(result.status, 1, result.stdout)
+    assert.match(
+      result.stdout,
+      /ing_vegan_rashers updatedAt: 2027-01-01T12:00:00Z is not the run's start time/
+    )
+  } finally {
+    copy.cleanup()
+  }
+})
+
+test('a record named in --restamp but left unstamped is a warning', () => {
+  const copy = makeCopy()
+  try {
+    const id = started(copy, '--restamp', 'ing_vegan_rashers')
+    const result = checkDraft(
+      copy,
+      id,
+      draftText(copy.baseText, startOf(copy, id)),
+      draftReport(id)
+    )
+    assert.equal(result.status, 0, result.stdout)
+    assert.deepEqual(
+      stepOf(copy.readRun(id), 'draft').check.valueCheck.warnings,
+      [
+        `${RASHERS} updatedAt: named in --restamp but not set to the run's start time`
+      ]
+    )
   } finally {
     copy.cleanup()
   }

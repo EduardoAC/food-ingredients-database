@@ -32,7 +32,9 @@
       "Bash(node scripts/build-claude-code.mjs)",
       "Bash(npm run build:claude)",
       "Bash(npm run sync:foods *)",
-      "Bash(node evaluation/benchmark/score.mjs *)"
+      "Bash(node evaluation/benchmark/score.mjs *)",
+      "Bash(node scripts/workflow.mjs confirm *)",
+      "Bash(node scripts/workflow.mjs finish *)"
     ],
     "allow": [
       "Bash(node skills/composition-checks/scripts/check-records.mjs *)",

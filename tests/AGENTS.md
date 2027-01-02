@@ -27,10 +27,15 @@ Vitest, outside-in: start from a public function or CLI command and assert on wh
   two-record fixture store in `fixtures/workflows/reference-store/` with fake ids, and the
   tracked source as it was before the first data fix in `fixtures/workflows/sources/`, byte for
   byte and out of Prettier, so the fixture reports still match when the real file changes), the
-  data-fix workflow and value check (`data-fix.test.mjs`, one case per R12 failure) and
+  data-fix workflow and value check (`data-fix.test.mjs`, one case per R12 failure, and the
+  baseline: old errors as conditions, new ones blocking) and
   the static check (`check-workflows.test.mjs`, one failing fixture per rule).
 - Run `skills/`, `evaluation/` and `workflows/` with `npm run test:skills`; vitest doesn't pick
   them up (its include is `tests/**/*.test.ts`).
+- The pre-commit hook runs `npm run test:skills` only when the staged files include anything
+  under `database/sources/`, `scripts/`, `workflows/`, `skills/` or `tests/workflows/`: a data
+  or workflow change can break those tests without touching them (increment 2's data commit
+  broke 12). Other commits skip them and stay fast; pre-push always runs them.
 - `scripts/`: the meal coverage validator. Fixtures in `fixtures/meal-coverage/` (see its README).
 
 ## Rules

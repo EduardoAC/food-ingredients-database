@@ -119,7 +119,7 @@
     },
     {
       "id": "data-fix",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "A correction that starts from a request: data-curator drafts it in the source file from the local reference store, the route step computes the flags from the draft, then the scripts, the food-chemist and the review agents the draft needs, every check (including the value check), the gates, and the sync by the maintainer. Started by hand with --targets.",
       "trigger": {
         "manual": true
@@ -149,7 +149,7 @@
           ],
           "output": "database/sources/additional-ingredients.json",
           "report": "reports/runs/{run}/draft.md",
-          "brief": "Correct the run's target records (run.json targets) in the source file from the local reference store (reference/fdc/), as your envelope says: one reference record per food, a proposedValues entry for every number you change, and no change with a needs-source finding where no reference record is the same food. Edit only the source file. Run composition-checks and outlier-screen on your draft. Return the report in the shared output contract as your final message."
+          "brief": "Correct the run's target records (run.json targets) in the source file from the local reference store (reference/fdc/), as your envelope says: one reference record per food, a proposedValues entry for every number you change, and no change with a needs-source finding where no reference record is the same food. Edit only the source file. Run composition-checks and outlier-screen on your draft, but cite DC-/OS- ids only from the run's baseline (reports/runs/<run id>/baseline/, the same scripts on the file before your draft): the ids move once the file changes. Return the report in the shared output contract as your final message."
         },
         {
           "id": "route",

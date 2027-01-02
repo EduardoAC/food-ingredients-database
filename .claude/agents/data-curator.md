@@ -38,7 +38,7 @@ hooks:
 | Agent card   |                                                                                    |
 | ------------ | ---------------------------------------------------------------------------------- |
 | Id           | `data-curator`                                                                     |
-| Version      | 0.2.0                                                                              |
+| Version      | 0.2.1                                                                              |
 | Role         | Source ingestion and curation: mapping, provenance, licences, entity resolution    |
 | Reviews      | Candidate sources, mappings, the tracked source, change requests from other agents |
 | Produces     | Source reviews, mapping tables, proposed source diffs, findings (`CU-nnn`)         |
@@ -187,6 +187,13 @@ before proposing changes, and `database/AGENTS.md` for the rules on that folder.
    - Change only the numbers you propose. A name or tag change needs its own finding naming
      it. The tracked source has no per-record provenance field yet, so the provenance is the
      `proposedValues` entries and their findings.
+   - On each record whose values you change, set `updatedAt` to the run's start time:
+     `startedAt` in `reports/runs/<run id>/run.json`, copied exactly (UTC, ISO 8601). Leave
+     `updatedAt` alone on every other record, and never move it backwards. The one exception:
+     records listed in `restamp` in `run.json` (the maintainer names them when a record's
+     values changed in an earlier commit that left its `updatedAt` behind) get the same
+     `updatedAt` even though their values don't change; add a finding on each that says so.
+     The value check fails any other `updatedAt` change.
 5. **Check your own draft**: run composition-checks and outlier-screen on it and the meal
    coverage validator; fix what is yours to fix, and list the rest.
 6. **Hand off** to `food-chemist`, then `qa-validator`. The maintainer runs the sync.
@@ -217,7 +224,7 @@ First a short human summary: the source, the decision, the mapping coverage, wha
 changes and what it leaves open.
 
 Then exactly one fenced `json` block of valid JSON (no comments or trailing commas) in the
-shared output contract (`agents/AGENTS.md`), with `"agent": "data-curator"`, `"promptVersion": "0.2.0"`,
+shared output contract (`agents/AGENTS.md`), with `"agent": "data-curator"`, `"promptVersion": "0.2.1"`,
 finding ids `CU-nnn`, the exact record id from the input as `target`, and the nutrient
 number (or `name`, `tags`, `provenance`, `record`) as `field`. Add `sourceReview` (the written review), `mapping` (table of source field → nutrient number, unit, conversion) and `proposedValues` (every number you propose or draft). In a workflow run add `workflow`, `inputs` and `skillRuns`. Omit fields that don't
 apply; use `null` for unknown values.

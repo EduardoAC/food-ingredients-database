@@ -45,7 +45,7 @@
         "runId": "{run}",
         "step": "food-chemist"
       },
-      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output; don't rerun the scripts. Return the report in the shared output contract as your final message.",
+      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output; don't rerun the scripts. Return the report in the shared output contract as your final message.\n\nHow to cite (citation-check enforces this; a report that breaks it fails its check):\n- As sources, cite only: exact record ids from your inputs (additional-ingredients:ing_example, not ing_example); fdc:<id> ids from the reference store (reference/fdc/); repository paths; and the script finding ids (DC-/OS-) this run's outputs contain, from a finding with the same target.\n- Never cite files under reports/, or another agent's finding ids (CU-, FC-, NS-, DT-, FS-, QA-), as sources. Mention those in evidence instead.\n- Knowledge from memory goes in evidence, marked \"from memory\", never as a source.",
       "completion": "node scripts/workflow.mjs check {run} food-chemist reports/runs/{run}/food-chemist.md"
     },
     {
@@ -68,7 +68,7 @@
         "runId": "{run}",
         "step": "nutrition-scientist"
       },
-      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
+      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.\n\nHow to cite (citation-check enforces this; a report that breaks it fails its check):\n- As sources, cite only: exact record ids from your inputs (additional-ingredients:ing_example, not ing_example); fdc:<id> ids from the reference store (reference/fdc/); repository paths; and the script finding ids (DC-/OS-) this run's outputs contain, from a finding with the same target.\n- Never cite files under reports/, or another agent's finding ids (CU-, FC-, NS-, DT-, FS-, QA-), as sources. Mention those in evidence instead.\n- Knowledge from memory goes in evidence, marked \"from memory\", never as a source.",
       "completion": "node scripts/workflow.mjs check {run} nutrition-scientist reports/runs/{run}/nutrition-scientist.md"
     },
     {
@@ -92,7 +92,7 @@
         "runId": "{run}",
         "step": "dietitian"
       },
-      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
+      "brief": "Review the records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.\n\nHow to cite (citation-check enforces this; a report that breaks it fails its check):\n- As sources, cite only: exact record ids from your inputs (additional-ingredients:ing_example, not ing_example); fdc:<id> ids from the reference store (reference/fdc/); repository paths; and the script finding ids (DC-/OS-) this run's outputs contain, from a finding with the same target.\n- Never cite files under reports/, or another agent's finding ids (CU-, FC-, NS-, DT-, FS-, QA-), as sources. Mention those in evidence instead.\n- Knowledge from memory goes in evidence, marked \"from memory\", never as a source.",
       "completion": "node scripts/workflow.mjs check {run} dietitian reports/runs/{run}/dietitian.md"
     },
     {
@@ -116,7 +116,7 @@
         "runId": "{run}",
         "step": "formulation-scientist"
       },
-      "brief": "Review the composite records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.",
+      "brief": "Review the composite records this change adds or changes in the source file. Use the script outputs as the script output and food-chemist's report as the upstream review. Return the report in the shared output contract as your final message.\n\nHow to cite (citation-check enforces this; a report that breaks it fails its check):\n- As sources, cite only: exact record ids from your inputs (additional-ingredients:ing_example, not ing_example); fdc:<id> ids from the reference store (reference/fdc/); repository paths; and the script finding ids (DC-/OS-) this run's outputs contain, from a finding with the same target.\n- Never cite files under reports/, or another agent's finding ids (CU-, FC-, NS-, DT-, FS-, QA-), as sources. Mention those in evidence instead.\n- Knowledge from memory goes in evidence, marked \"from memory\", never as a source.",
       "completion": "node scripts/workflow.mjs check {run} formulation-scientist reports/runs/{run}/formulation-scientist.md"
     },
     {

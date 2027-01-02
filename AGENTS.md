@@ -76,7 +76,8 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
 
 - **pre-commit**: lint-staged on staged files (prettier, eslint --fix, `vitest related`),
   `npm run typecheck`, `npm run verify:skills`, `npm run check:claude` and
-  `npm run check:workflows`.
+  `npm run check:workflows`; plus `npm run test:skills` when the staged files include anything
+  under `database/sources/`, `scripts/`, `workflows/`, `skills/` or `tests/workflows/`.
 - **pre-push**: the full CI set on the whole repo (`lint`, `verify:skills`, `check:claude`,
   `check:workflows`, `test:skills`, `typecheck`, `test`, `build`, `check:bundle`), plus a check that `src/local/bundledShards.ts`
   matches `database/fdc`. Takes about a minute. Don't skip it with `--no-verify` unless you'll fix CI right after.
@@ -123,6 +124,12 @@ A real FDC sync needs `FDC_API_KEY` in `.env` (gitignored) or the environment. D
   what was reviewed and how to review an update.
 - `npm run verify:skills` fails on any changed, unknown or unlocked skill or agent file. After a
   reviewed change, run `python3 scripts/verify_skills.py --rehash` and review the lock diff.
+- **In Claude Code, the agents need the Grep and Glob tools**, and a subagent gets them only if
+  the session has them. Claude Code 2.1.358 leaves both out of its default tool set, so start
+  workflow sessions from a terminal with
+  `claude --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"`
+  ([integrations/claude-code/AGENTS.md](integrations/claude-code/AGENTS.md), "Prerequisite:
+  Grep and Glob").
 - The Claude Code wrappers in `.claude/agents/` and `.claude/skills/fidb-*` are generated from
   `agents/`, `skills/` and `integrations/claude-code/config.json`: edit the sources and run
   `npm run build:claude`, never edit the wrappers.

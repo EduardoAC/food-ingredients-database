@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { CITING_RULE } from '../../scripts/workflow.mjs'
 import {
   compare,
   render,
@@ -353,6 +354,28 @@ test('AC 9: /fidb-wf-data-change and /fidb-wf-data-fix are generated, typed only
     outputs.get('.claude/skills/fidb-wf-data-fix/SKILL.md'),
     /--targets <ids>[\s\S]*subagent_type` `data-curator`/
   )
+})
+
+test('each /fidb-wf-* procedure checks for Grep and Glob and prints the citing rule once', () => {
+  const root = path.resolve(
+    path.dirname(new URL(import.meta.url).pathname),
+    '../..'
+  )
+  const { outputs } = render(root)
+  for (const id of ['data-change', 'data-fix']) {
+    const text = outputs.get(`.claude/skills/fidb-wf-${id}/SKILL.md`)
+    assert.equal(text.split(CITING_RULE).length - 1, 1, id)
+    assert.ok(text.includes(`\`\`\`text\n${CITING_RULE}\n\`\`\``), id)
+    assert.match(text, /it ends with the citing rule below/)
+    assert.match(
+      text,
+      /\*\*Prerequisite: Grep and Glob\.\*\*[^\n]*claude --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"/
+    )
+    assert.match(
+      text,
+      /and scripts\/workflow\.mjs|, scripts\/workflow\.mjs and /
+    )
+  }
 })
 
 test('a workflow entry must name a workflow in workflows.json, with a short description', () => {
