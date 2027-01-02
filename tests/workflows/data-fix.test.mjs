@@ -18,6 +18,10 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const FIXTURES = path.join(ROOT, 'tests/fixtures/workflows')
 const SOURCE = 'database/sources/additional-ingredients.json'
+const SOURCE_FIXTURE = path.join(
+  ROOT,
+  'tests/fixtures/workflows/sources/additional-ingredients.json'
+)
 const STORE = 'reference/fdc'
 const CHICKPEAS = 'additional-ingredients:ing_chickpeas'
 const HUMMUS = 'additional-ingredients:ing_hummus'
@@ -55,7 +59,6 @@ function makeCopy({ store = true } = {}) {
     'skills',
     'docs/context',
     'database/AGENTS.md',
-    SOURCE,
     'scripts/workflow.mjs',
     'scripts/route-change.mjs'
   ]) {
@@ -63,6 +66,9 @@ function makeCopy({ store = true } = {}) {
       recursive: true
     })
   }
+  // The tracked source as it was before the first data fix, pinned so the fixture reports
+  // and drafts keep matching it when the real file changes.
+  fs.cpSync(SOURCE_FIXTURE, path.join(dir, SOURCE))
   if (store) {
     fs.cpSync(path.join(FIXTURES, 'reference-store'), path.join(dir, STORE), {
       recursive: true

@@ -18,6 +18,10 @@ const REPORT = fs.readFileSync(
   'utf-8'
 )
 const SOURCE = 'database/sources/additional-ingredients.json'
+const SOURCE_FIXTURE = path.join(
+  ROOT,
+  'tests/fixtures/workflows/sources/additional-ingredients.json'
+)
 /** A two-record FDC-shaped store (fixture ids fdc:9000001 and fdc:9000002, not real records). */
 const STORE_FIXTURE = path.join(FIXTURES, 'reference-store')
 const STORE = 'reference/fdc'
@@ -52,12 +56,14 @@ function makeCopy({ store = false } = {}) {
     'skills',
     'docs/context',
     'database/AGENTS.md',
-    SOURCE,
     'scripts/workflow.mjs',
     'scripts/route-change.mjs'
   ]) {
     copy(relative)
   }
+  // The tracked source as it was before the first data fix, pinned so the fixture reports
+  // and drafts keep matching it when the real file changes.
+  fs.cpSync(SOURCE_FIXTURE, path.join(dir, SOURCE))
   // The fixture report is a real food-chemist 0.1.1 output: match its agent card.
   const card = path.join(dir, 'agents/food-chemist.md')
   fs.writeFileSync(

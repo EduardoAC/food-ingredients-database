@@ -24,7 +24,9 @@ Vitest, outside-in: start from a public function or CLI command and assert on wh
   `fixtures/workflows/carb-convention/`), the runner (`workflow.test.mjs`, in `mkdtemp`
   copies, with the plan snapshots in `fixtures/workflows/plans/` and a real food-chemist
   report in `fixtures/workflows/agent-reports/`, kept byte for byte and out of Prettier, plus a
-  two-record fixture store in `fixtures/workflows/reference-store/` with fake ids), the
+  two-record fixture store in `fixtures/workflows/reference-store/` with fake ids, and the
+  tracked source as it was before the first data fix in `fixtures/workflows/sources/`, byte for
+  byte and out of Prettier, so the fixture reports still match when the real file changes), the
   data-fix workflow and value check (`data-fix.test.mjs`, one case per R12 failure) and
   the static check (`check-workflows.test.mjs`, one failing fixture per rule).
 - Run `skills/`, `evaluation/` and `workflows/` with `npm run test:skills`; vitest doesn't pick
