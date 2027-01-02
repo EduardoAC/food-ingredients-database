@@ -486,7 +486,7 @@ test('reference-status without a store exits 1 and names the sync; a linked or m
     assert.equal(linked.status, 2)
     assert.match(linked.stderr, /must be a real folder, not a link/)
 
-    fs.rmSync(path.join(copy.dir, STORE))
+    fs.unlinkSync(path.join(copy.dir, STORE))
     fs.cpSync(STORE_FIXTURE, path.join(copy.dir, STORE), { recursive: true })
     fs.writeFileSync(
       path.join(copy.dir, STORE, 'index.json'),
