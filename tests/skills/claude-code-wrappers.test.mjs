@@ -356,7 +356,7 @@ test('AC 9: /fidb-wf-data-change and /fidb-wf-data-fix are generated, typed only
   )
 })
 
-test('each /fidb-wf-* procedure prints the citing rule once, from the runner constant', () => {
+test('each /fidb-wf-* procedure checks for Grep and Glob and prints the citing rule once', () => {
   const root = path.resolve(
     path.dirname(new URL(import.meta.url).pathname),
     '../..'
@@ -367,6 +367,10 @@ test('each /fidb-wf-* procedure prints the citing rule once, from the runner con
     assert.equal(text.split(CITING_RULE).length - 1, 1, id)
     assert.ok(text.includes(`\`\`\`text\n${CITING_RULE}\n\`\`\``), id)
     assert.match(text, /it ends with the citing rule below/)
+    assert.match(
+      text,
+      /\*\*Prerequisite: Grep and Glob\.\*\*[^\n]*claude --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"/
+    )
     assert.match(
       text,
       /and scripts\/workflow\.mjs|, scripts\/workflow\.mjs and /

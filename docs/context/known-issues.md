@@ -119,3 +119,10 @@ be fixed or tested. When an item is fixed, mark it **Fixed** and keep its number
     That is right for `dist/cli/index.js`, but from `dist/index.esm.js` and
     `dist/syncFoods.esm.js` it points one folder above the package. Calling `syncFoods()` from
     the installed library without a `sourcePath` fails for the tracked provider; the CLI works.
+22. **Agents run without Grep and Glob in a default Claude Code session.** Claude Code 2.1.358
+    leaves both tools out of its default set, and a subagent gets only the tools its session
+    has, so the agents ran with Read and Bash (increment 2: four reports said so, two used
+    shell `grep`). Workaround: start the session with
+    `claude --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"`. No settings key
+    or environment variable was found, so desktop-app sessions can't run workflows with them
+    (`integrations/claude-code/AGENTS.md`, "Prerequisite: Grep and Glob").

@@ -34,6 +34,58 @@ Tested on Claude Code 2.1.358 (probes of 2027-01-01, `reports/workflows/`).
   `run-scripts` and the rest ask first. They stop at the gates verdict: the sync is the
   maintainer's.
 - Other providers keep using `agents/*.md` directly, as described in `agents/AGENTS.md`.
+- Before running a workflow or an agent, check the prerequisite below: the session needs the
+  Grep and Glob tools.
+
+## Prerequisite: Grep and Glob
+
+All six agents search and list files with Claude Code's Grep and Glob tools (their envelopes
+say so, and `config.json` gives them both). Grep is ripgrep-backed and Glob matches paths
+natively. Both return only the matching lines or paths, which is faster and much cheaper in
+tokens than reading whole files or running a search script. data-curator needs them most: it
+finds reference records in `reference/fdc/shards/` (8,217 records), which is far too large to
+read whole.
+
+A subagent gets the tools in its `tools` line **only if the session that starts it has them
+too**. Claude Code drops the rest without a warning.
+
+- **Claude Code 2.1.358 leaves Grep and Glob out of its default tool set.** The tools are
+  there, but a session started the usual way (the desktop app, plain `claude` or `claude -p`)
+  has neither, so every agent runs with `Read` and `Bash` only. That explains the "Grep and
+  Glob aren't available" reports in increment 2, and the two agents that fell back to shell
+  `grep`.
+- **Check:** ask the session to list its tools by name, or run a cheap headless session and
+  read the `init` message's `tools` list:
+
+  ```bash
+  claude -p "Reply with ok." --model haiku --max-budget-usd 0.05 --no-session-persistence --output-format stream-json --verbose --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"
+  ```
+
+- **Set up:** start the session from a terminal, in the repository root, with an explicit
+  tool list that includes them. `Task` starts the subagents, `Skill` and `ToolSearch` keep
+  skills and deferred tools working, and `Edit` and `Write` serve data-curator:
+
+  ```bash
+  claude --tools "Task,Bash,Read,Edit,Write,Grep,Glob,Skill,ToolSearch"
+  ```
+
+  `--tools` replaces the default set, so name every tool the session needs. Mixing `default`
+  with names (`--tools "default,Grep,Glob"`) gives only the named tools. With this list, the
+  `/fidb-wf-*` commands still load.
+
+- **Not found:** a settings key or an environment variable with the same effect. Tested
+  without effect: `EMBEDDED_SEARCH_TOOLS=0`, `EMBEDDED_SEARCH_TOOLS=false`,
+  `CLAUDE_CODE_USE_NATIVE_FILE_SEARCH=0`, `USE_BUILTIN_RIPGREP=0`. So a desktop-app session
+  can't give its agents Grep and Glob: run workflows from a terminal session started as above.
+- **If they're missing anyway,** agents must not fall back to shell `grep`, `ls` or `cat`
+  (their envelopes forbid it). They read the files they need with Read and say in
+  `openQuestions` that search was unavailable. The generated `/fidb-wf-*` procedures check
+  the tools first and stop if they're missing.
+- Evidence (2027-01-02, `claude -p`, haiku, untrusted copies). With the default set,
+  food-chemist had `Read, Bash` and data-curator `Read, Bash, Edit, Write`, and both said
+  Grep and Glob were missing ($0.0074 and $0.0070). With
+  `--tools Task,Bash,Read,Edit,Write,Grep,Glob`, food-chemist had `Read, Grep, Glob, Bash`
+  and ran one Grep and one Glob ($0.0071).
 
 ## Efficiency choices
 
