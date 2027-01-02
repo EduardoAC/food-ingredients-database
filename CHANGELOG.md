@@ -1,3 +1,16 @@
+# [2.1.0](https://github.com/EduardoAC/food-ingredients-database/compare/v2.0.0...v2.1.0) (2027-01-02)
+
+### Bug Fixes
+
+- **data:** restamp updatedAt on chickpeas and hummus ([#15](https://github.com/EduardoAC/food-ingredients-database/issues/15)) ([0dbb9fa](https://github.com/EduardoAC/food-ingredients-database/commit/0dbb9fa9ac6b900b0fc100a168179872f0e556c7)), closes [#13](https://github.com/EduardoAC/food-ingredients-database/issues/13)
+- **workflows:** close out increment 2 before the data audits ([#14](https://github.com/EduardoAC/food-ingredients-database/issues/14)) ([b80966c](https://github.com/EduardoAC/food-ingredients-database/commit/b80966c92737204bd3f971aa768ed67de737598f)), closes [#13](https://github.com/EduardoAC/food-ingredients-database/issues/13)
+
+### Features
+
+- **workflows:** data-change workflow (increment 1) ([#11](https://github.com/EduardoAC/food-ingredients-database/issues/11)) ([857be31](https://github.com/EduardoAC/food-ingredients-database/commit/857be31b289f4354590c1a4ef1e26af4c0767e1e))
+- **workflows:** data-change workflow (increment 1) ([#12](https://github.com/EduardoAC/food-ingredients-database/issues/12)) ([b7fb83f](https://github.com/EduardoAC/food-ingredients-database/commit/b7fb83f5226b9c2b6d601c23ea456ddd2209fd50))
+- **workflows:** data-fix workflow with reference-store value checks (increment 2) ([#13](https://github.com/EduardoAC/food-ingredients-database/issues/13)) ([fadf0bd](https://github.com/EduardoAC/food-ingredients-database/commit/fadf0bd7a02533a8bbfae8a4077f13130a995933))
+
 # [2.0.0](https://github.com/EduardoAC/food-ingredients-database/compare/v1.2.0...v2.0.0) (2027-01-01)
 
 - feat!: safe base for the ingredient database (packaging, null amounts, namespaced ids, validation) ([#9](https://github.com/EduardoAC/food-ingredients-database/issues/9)) ([fb9ca4b](https://github.com/EduardoAC/food-ingredients-database/commit/fb9ca4b81b6d5b4d8420b356186cc8a6c3fe77b0)), closes [#2](https://github.com/EduardoAC/food-ingredients-database/issues/2) [#3](https://github.com/EduardoAC/food-ingredients-database/issues/3) [#5](https://github.com/EduardoAC/food-ingredients-database/issues/5) [#6](https://github.com/EduardoAC/food-ingredients-database/issues/6) [#7](https://github.com/EduardoAC/food-ingredients-database/issues/7) [#10](https://github.com/EduardoAC/food-ingredients-database/issues/10) [#11](https://github.com/EduardoAC/food-ingredients-database/issues/11) [#21](https://github.com/EduardoAC/food-ingredients-database/issues/21)
