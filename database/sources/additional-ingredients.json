@@ -215,7 +215,7 @@
       "allergens": [],
       "isCustom": false,
       "createdAt": "2026-01-04T00:00:00+00:00",
-      "updatedAt": "2026-01-04T00:00:00+00:00"
+      "updatedAt": "2027-01-02T09:44:06.269Z"
     },
     {
       "id": "ing_corn",
@@ -329,7 +329,7 @@
       "allergens": ["sesame"],
       "isCustom": false,
       "createdAt": "2026-01-04T00:00:00+00:00",
-      "updatedAt": "2026-01-04T00:00:00+00:00"
+      "updatedAt": "2027-01-02T09:44:06.269Z"
     },
     {
       "id": "ing_kiwi",
